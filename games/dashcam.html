@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chaim Rush</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chaim Rush">
+<meta name="theme-color" content="#16133a">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* Layout: header, a big "Choose a video" button, then a card per clip with its details, the player and its status. */
+:root{
+  color-scheme:dark;
+  --night:#16133a; --panel:#221d52; --panel2:#2d2768; --ink:#fff6ea; --muted:#b8b1e8;
+  --coral:#ff6a55; --gold:#ffc93c; --teal:#2ec4b6;
+  --display:"Bungee",Impact,"Arial Black",sans-serif;
+  --body:"Rubik",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--night)}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 60% at 50% 0%,#3b2a6e 0%,var(--night) 60%);color:var(--ink);font-family:var(--body);font-size:16px;-webkit-tap-highlight-color:transparent}
+button,label{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(32px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+.back{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;text-decoration:none;color:inherit;background:var(--panel2);border-radius:999px;padding:8px 14px 8px 10px;font-weight:500;font-size:14px}
+.back svg{width:18px;height:18px}
+h1{font-family:var(--display);font-weight:400;font-size:38px;line-height:.95;margin:0}
+h1 span{color:var(--teal)}
+.sub{margin:0;color:var(--muted);font-size:14.5px;line-height:1.45}
+.pick{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:18px;background:var(--coral);color:#1b0f0c;font-family:var(--display);font-size:20px;padding:16px;box-shadow:0 5px 0 #b8402f;cursor:pointer}
+.pick:active{transform:translateY(3px);box-shadow:0 2px 0 #b8402f}
+.pick svg{width:26px;height:26px}
+.clip{background:var(--panel);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.clip h2{margin:0;font-size:15px;font-weight:700;word-break:break-all}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.meta span{background:var(--panel2);border-radius:999px;padding:4px 10px;font-size:12.5px;color:var(--muted)}
+.meta span.bad{background:rgb(255 106 85/.2);color:#ffb1a5}
+video{width:100%;border-radius:12px;background:#000;max-height:70vh}
+.status{font-size:14px;line-height:1.45;color:var(--muted);margin:0}
+.status b{color:var(--ink)}
+.bar{height:10px;border-radius:999px;background:var(--panel2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .3s}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{border:0;border-radius:12px;padding:11px 14px;font-weight:700;background:var(--panel2);cursor:pointer}
+.btns button.go{background:var(--teal);color:#06231f}
+.tip{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
+.tip b{color:var(--ink)}
+.small{font-size:12px;color:var(--muted);line-height:1.4;margin:0}
+.small a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>More games</a>
+  <h1>Dashcam<br><span>Viewer</span></h1>
+  <p class="sub">Open dashcam videos your phone won't play. It tries the video as it is, then quickly repackages it so your iPhone can play it, and only if needed converts it fully. Everything happens on your phone: nothing is uploaded.</p>
+  <label class="pick" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Choose dashcam videos</label>
+  <input type="file" id="file" accept="video/*,.mp4,.mov,.avi,.ts,.mkv" multiple hidden>
+  <p class="tip">On iPhone: tap the button, choose <b>Browse</b>, then go to the folder with your dashcam files (like <b>Video</b>) and pick one or more.</p>
+  <div id="clips"></div>
+  <p class="small">Repairs use ffmpeg.wasm (FFmpeg for the web, GPL-2.0-or-later; <a href="../vendor/ffmpeg/README.txt">license and source</a>). The first repair downloads it once (about 32 MB), then it works offline too.</p>
+</div>
+
+<script type="module">
+const $ = (s, el = document) => el.querySelector(s);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mb = n => (n / 1048576).toFixed(1) + " MB";
+
+/* ---------- read what's inside an MP4/MOV without loading the whole file ---------- */
+async function readInfo(file) {
+  const info = { tracks: [], container: "unknown" };
+  const read = async (pos, len) => new DataView(await file.slice(pos, pos + len).arrayBuffer());
+  let pos = 0, moov = null;
+  for (let n = 0; n < 200 && pos < file.size; n++) {
+    const h = await read(pos, 16); if (h.byteLength < 8) break;
+    let size = h.getUint32(0); const type = String.fromCharCode(h.getUint8(4), h.getUint8(5), h.getUint8(6), h.getUint8(7));
+    if (size === 1) size = Number(h.getBigUint64(8)); else if (size === 0) size = file.size - pos;
+    if (n === 0) info.container = type === "ftyp" ? "MP4" : type === "RIFF" ? "AVI" : "other";
+    if (type === "RIFF") return info;
+    if (type === "moov") { moov = { pos, size }; break; }
+    if (size < 8) break; pos += size;
+  }
+  if (!moov) { info.noIndex = info.container === "MP4"; return info; }
+  if (moov.size > 64 * 1048576) return info;
+  const buf = new DataView(await file.slice(moov.pos, moov.pos + moov.size).arrayBuffer());
+  const kids = (start, end) => { const out = []; let p = start; while (p + 8 <= end) { let s = buf.getUint32(p); const t = String.fromCharCode(buf.getUint8(p + 4), buf.getUint8(p + 5), buf.getUint8(p + 6), buf.getUint8(p + 7)); if (s < 8 || p + s > end) break; out.push({ t, p, s }); p += s; } return out; };
+  const find = (list, t) => list.find(b => b.t === t);
+  const top = kids(8, moov.size);
+  const mvhd = find(top, "mvhd"); if (mvhd) { const v = buf.getUint8(mvhd.p + 8); const ts = buf.getUint32(mvhd.p + (v ? 28 : 20)); const dur = v ? Number(buf.getBigUint64(mvhd.p + 32)) : buf.getUint32(mvhd.p + 24); if (ts) info.duration = dur / ts; }
+  for (const trak of top.filter(b => b.t === "trak")) {
+    const tk = kids(trak.p + 8, trak.p + trak.s), mdia = find(tk, "mdia"); if (!mdia) continue;
+    const md = kids(mdia.p + 8, mdia.p + mdia.s), hdlr = find(md, "hdlr"), minf = find(md, "minf");
+    const kind = hdlr ? String.fromCharCode(...[0, 1, 2, 3].map(i => buf.getUint8(hdlr.p + 16 + i))) : "?";
+    let codec = "?", w = 0, hgt = 0;
+    if (minf) { const stbl = find(kids(minf.p + 8, minf.p + minf.s), "stbl"); if (stbl) { const stsd = find(kids(stbl.p + 8, stbl.p + stbl.s), "stsd"); if (stsd) { const e = stsd.p + 16; codec = String.fromCharCode(...[4, 5, 6, 7].map(i => buf.getUint8(e + i))); if (kind === "vide") { w = buf.getUint16(e + 32); hgt = buf.getUint16(e + 34); } } } }
+    info.tracks.push({ kind, codec: codec.trim(), w, h: hgt });
+  }
+  return info;
+}
+const CODEC = { avc1: "H.264", avc3: "H.264", hvc1: "HEVC (H.265)", hev1: "HEVC (H.265, hev1 tag)", mp4v: "MPEG-4", jpeg: "Motion JPEG", mjpa: "Motion JPEG", mp4a: "AAC", alaw: "A-law audio", ulaw: "μ-law audio", sowt: "PCM audio", twos: "PCM audio", lpcm: "PCM audio", ipcm: "PCM audio", ".mp3": "MP3", "ms\u0000\u0011": "ADPCM audio" };
+const IPHONE_OK = new Set(["avc1", "avc3", "hvc1", "mp4a", "mp4v", ".mp3", "ac-3", "alac"]);
+
+/* ---------- ffmpeg.wasm, loaded the first time a repair is needed ---------- */
+let ffmpegP = null;
+function getFFmpeg(onStatus) {
+  if (!ffmpegP) ffmpegP = (async () => {
+    onStatus("Getting the video repair tool ready (about 32 MB, only the first time)…");
+    const { FFmpeg } = await import("../vendor/ffmpeg/lib/index.js");
+    const ff = new FFmpeg();
+    await ff.load({ coreURL: new URL("../vendor/ffmpeg/core/ffmpeg-core.js", location.href).href, wasmURL: new URL("../vendor/ffmpeg/core/ffmpeg-core.wasm", location.href).href });
+    return ff;
+  })().catch(e => { ffmpegP = null; throw e; });
+  return ffmpegP;
+}
+let queue = Promise.resolve();          // one repair at a time (phones have limited memory)
+
+/* ---------- one card per clip ---------- */
+$("#file").addEventListener("change", e => { for (const f of e.target.files) addClip(f); e.target.value = ""; });
+async function addClip(file) {
+  const card = document.createElement("section"); card.className = "clip";
+  card.innerHTML = `<h2>${esc(file.name)}</h2><div class="meta"></div><video controls playsinline preload="metadata"></video>
+    <p class="status">Checking the video…</p><div class="bar" hidden><i></i></div><div class="btns"></div>`;
+  $("#clips").prepend(card);
+  const video = $("video", card), status = t => $(".status", card).innerHTML = t, btns = $(".btns", card), bar = $(".bar", card);
+  const info = await readInfo(file).catch(() => ({ tracks: [] }));
+  const v = info.tracks.find(t => t.kind === "vide"), a = info.tracks.find(t => t.kind === "soun");
+  const chips = [mb(file.size)];
+  if (info.duration) chips.push(`${Math.floor(info.duration / 60)}:${String(Math.round(info.duration % 60)).padStart(2, "0")} long`);
+  if (v) chips.push(`<span class="${IPHONE_OK.has(v.codec) ? "" : "bad"}">${CODEC[v.codec] || v.codec} video${v.w ? ` · ${v.w}×${v.h}` : ""}</span>`);
+  if (a) chips.push(`<span class="${IPHONE_OK.has(a.codec) ? "" : "bad"}">${CODEC[a.codec] || a.codec}${CODEC[a.codec]?.includes("audio") ? "" : " audio"}</span>`);
+  const extra = info.tracks.filter(t => t.kind !== "vide" && t.kind !== "soun").length; if (extra) chips.push(`${extra} data track${extra > 1 ? "s" : ""} (GPS etc.)`);
+  $(".meta", card).innerHTML = chips.map(c => c.startsWith("<span") ? c : `<span>${c}</span>`).join("");
+  if (info.noIndex) status("<b>This file looks unfinished</b> (the recording may have been cut off when the car turned off). Trying anyway…");
+
+  const playable = await tryPlay(video, file);
+  if (playable) { status("<b>Plays as it is.</b> Tap play."); addSave(btns, file, file.name, "Save a copy"); return; }
+  const hevc = v && (v.codec === "hev1" || v.codec === "hvc1"), h264 = v && v.codec.startsWith("avc");
+  status(`Your phone can't play this file as it is${v && !IPHONE_OK.has(v.codec) ? ` (its video is labeled <b>${CODEC[v.codec] || v.codec}</b>)` : a && !IPHONE_OK.has(a.codec) ? ` (its sound is <b>${CODEC[a.codec] || a.codec}</b>)` : ""}. Fixing it…`);
+  queue = queue.then(() => repair(file, { video, status, btns, bar, quickFirst: !v || hevc || h264, hevc })).catch(() => {});
+}
+function tryPlay(video, blob) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(blob); let done = false;
+    const finish = ok => { if (done) return; done = true; clearTimeout(t); video.onloadeddata = video.onerror = null; if (!ok) { video.removeAttribute("src"); video.load(); URL.revokeObjectURL(url); } resolve(ok); };
+    video.onloadeddata = () => finish(video.videoWidth > 0);
+    video.onerror = () => finish(false);
+    const t = setTimeout(() => finish(video.videoWidth > 0), 6000);
+    video.src = url; video.load();
+  });
+}
+async function repair(file, { video, status, btns, bar, quickFirst, hevc }) {
+  let ff;
+  try { ff = await getFFmpeg(status); }
+  catch { status("<b>The repair tool couldn't load.</b> Check your internet connection (it's needed the first time) and try again."); return; }
+  const dir = "/in" + Math.random().toString(36).slice(2, 8), input = `${dir}/${file.name}`, out = "fixed.mp4";
+  await ff.createDir(dir); await ff.mount("WORKERFS", { files: [file] }, dir);
+  let pct = 0; const onProg = ({ progress }) => { if (progress >= 0 && progress <= 1) { pct = progress; bar.firstElementChild.style.width = Math.round(progress * 100) + "%"; } };
+  ff.on("progress", onProg);
+  const run = async (args, label) => {
+    bar.hidden = false; bar.firstElementChild.style.width = "0%"; status(label);
+    try { await ff.deleteFile(out); } catch {}
+    const code = await ff.exec(["-hide_banner", "-y", "-i", input, ...args, out]);
+    if (code !== 0) return null;
+    const data = await ff.readFile(out);
+    return data && data.length > 1000 ? new Blob([data.buffer], { type: "video/mp4" }) : null;
+  };
+  const name = file.name.replace(/\.[^.]+$/, "") + "-iphone.mp4";
+  try {
+    let result = null;
+    if (quickFirst) {
+      // quick fix: keep the picture as it is, give it the label iPhones expect, make the sound AAC, drop GPS/data tracks
+      result = await run(["-map", "0:v:0", "-map", "0:a:0?", "-c:v", "copy", ...(hevc ? ["-tag:v", "hvc1"] : []), "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"], "<b>Quick fix:</b> repackaging the video so your iPhone can play it (no quality lost)…");
+      if (result && await tryPlay(video, result)) return done(result, "<b>Fixed!</b> It plays now, at full quality.");
+    }
+    // full convert: re-encode to H.264, which every iPhone plays (slower)
+    result = await run(["-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24", "-vf", "scale=-2:'min(720,ih)'", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"],
+      "<b>Converting the video</b> so your iPhone can play it. This takes a while on a phone (often a few minutes per clip). Keep this page open…");
+    if (result && await tryPlay(video, result)) return done(result, "<b>Converted!</b> It plays now (at 720p).");
+    status("<b>Sorry, this file couldn't be fixed.</b> It may be damaged, or still being written by the dashcam. Try another clip, or the free VLC app.");
+  } catch (e) {
+    status("<b>The repair ran out of memory or stopped.</b> Try one clip at a time, or close other apps and try again.");
+  } finally {
+    ff.off("progress", onProg); bar.hidden = true;
+    try { await ff.unmount(dir); await ff.deleteDir(dir); } catch {}
+    try { await ff.deleteFile(out); } catch {}
+  }
+  function done(blob, msg) { status(msg); window.__lastFix = blob; addSave(btns, blob, name, "Save video"); }
+}
+
+function addSave(btns, blob, name, label) {
+  btns.innerHTML = "";
+  const b = document.createElement("button"); b.className = "go"; b.textContent = label;
+  b.onclick = async () => {
+    const file = new File([blob], name, { type: "video/mp4" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  };
+  btns.appendChild(b);
+  const tip = document.createElement("p"); tip.className = "tip"; tip.innerHTML = "Tap <b>" + label + "</b>, then <b>Save Video</b> to put it in Photos, or <b>Save to Files</b>.";
+  btns.appendChild(tip);
+}
+window.__dashcam = { readInfo };
+</script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {}));</script>
+</body>
+</html>
