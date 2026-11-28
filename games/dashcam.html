@@ -148,6 +148,71 @@ function getFFmpeg(onStatus) {
 }
 let queue = Promise.resolve();          // one repair at a time (phones have limited memory)
 
+/* ---------- dashcams that never write the MP4 index (like many Akaso / Novatek models) ----------
+   The frames are all there, each with a 4-byte length in front, mixed with sound packets, GPS blocks and
+   zero padding. Find every real frame (zero padding can look like a tiny fake one, so real pictures must be
+   at least 2 KB), keep them in order, and hand them to ffmpeg as a plain video stream. */
+async function rebuildFromFrames(file) {
+  const d = new Uint8Array(await file.arrayBuffer()), n = d.length;
+  const len = p => d[p] * 16777216 + (d[p + 1] << 16) + (d[p + 2] << 8) + d[p + 3];
+  let hevcPS = 0, avcPS = 0;
+  for (let p = 0; p + 8 < n; p++) {
+    if (d[p] || d[p + 1] || d[p + 2] || d[p + 3] < 4 || d[p + 3] > 200) continue;
+    const b = d[p + 4];
+    if ((b === 0x40 || b === 0x42 || b === 0x44) && d[p + 5] === 1) hevcPS++;
+    else if (!(b & 0x80) && ((b & 0x1f) === 7 || (b & 0x1f) === 8)) avcPS++;
+  }
+  const codec = hevcPS >= 2 && hevcPS >= avcPS ? "hevc" : avcPS >= 2 ? "h264" : null;
+  if (!codec) return null;
+  const HEVC_PIC = new Set([0, 1, 2, 3, 16, 17, 18, 19, 20, 21]);
+  const keep = []; let total = 0, pics = 0, keys = 0;
+  for (let p = 32; p + 8 < n; p++) {
+    if (d[p] !== 0) continue;
+    const L = len(p); if (L < 4 || p + 4 + L > n) continue;
+    const h0 = d[p + 4]; if (h0 & 0x80) continue;
+    let ok = false, pic = false, key = false;
+    if (codec === "hevc") {
+      if (d[p + 5] !== 1 || (h0 & 1)) continue;
+      const t = (h0 >> 1) & 0x3f;
+      if (t >= 32 && t <= 34) ok = L <= 200;
+      else if (HEVC_PIC.has(t)) { ok = L >= 2000 && (d[p + 6] & 0x80) !== 0; pic = true; key = t >= 16; }
+    } else {
+      const t = h0 & 0x1f;
+      if (t === 7 || t === 8) ok = L <= 200;
+      else if (t === 1 || t === 5) { ok = L >= 2000 && (d[p + 5] & 0x80) !== 0; pic = true; key = t === 5; }
+    }
+    if (!ok) continue;
+    keep.push(p, L); total += 4 + L; if (pic) pics++; if (key) keys++;
+    p += 3 + L;                                   // carry on after this one (nothing overlaps)
+  }
+  if (pics < 10 || !keys) return null;
+  const out = new Uint8Array(total); let o = 0;
+  for (let i = 0; i < keep.length; i += 2) { const p = keep[i], L = keep[i + 1]; out[o + 3] = 1; out.set(d.subarray(p + 4, p + 4 + L), o + 4); o += 4 + L; }
+  return { data: out, codec, pics, keys };
+}
+async function rebuildClip(file, { video, status, btns, bar }) {
+  status("<b>Your dashcam didn't save this video's index</b> (the part phones need to play it). Rebuilding it from the frames…");
+  let ff;
+  try { ff = await getFFmpeg(status); }
+  catch { status("<b>The repair tool couldn't load.</b> Check your internet connection (it's needed the first time) and try again."); return false; }
+  status("<b>Your dashcam didn't save this video's index.</b> Finding the frames…");
+  const r = await rebuildFromFrames(file).catch(() => null);
+  if (!r) return false;
+  const secs = r.pics / 30;
+  status(`<b>Found ${r.pics} frames</b> (about ${Math.round(secs)} seconds of ${r.codec === "hevc" ? "HEVC" : "H.264"} video). Putting them back together…`);
+  const raw = "raw." + r.codec, out = "rebuilt.mp4";
+  try {
+    await ff.writeFile(raw, r.data);
+    const code = await ff.exec(["-hide_banner", "-y", "-f", r.codec, "-framerate", "30", "-i", raw, "-c:v", "copy", ...(r.codec === "hevc" ? ["-tag:v", "hvc1"] : []), "-movflags", "+faststart", out]);
+    if (code !== 0) return false;
+    const data = await ff.readFile(out);
+    const blob = new Blob([data.buffer], { type: "video/mp4" });
+    window.__lastFix = blob;
+    if (await tryPlay(video, blob)) { status(`<b>Rebuilt!</b> ${Math.round(secs)} seconds of video, full quality. (The dashcam's sound couldn't be recovered.)`); addSave(btns, blob, file.name.replace(/\.[^.]+$/, "") + "-iphone.mp4", "Save video"); return true; }
+    status("<b>The video was rebuilt, but this phone can't play it.</b> Saving it may still work in another app."); addSave(btns, blob, file.name.replace(/\.[^.]+$/, "") + "-rebuilt.mp4", "Save video"); return true;
+  } finally { try { await ff.deleteFile(raw); } catch {} try { await ff.deleteFile(out); } catch {} }
+}
+
 /* ---------- one card per clip ---------- */
 $("#file").addEventListener("change", e => { for (const f of e.target.files) addClip(f); e.target.value = ""; });
 async function addClip(file) {
@@ -172,7 +237,10 @@ async function addClip(file) {
   const extra = info.tracks.filter(t => t.kind !== "vide" && t.kind !== "soun").length; if (extra) chips.push(`${extra} data track${extra > 1 ? "s" : ""} (GPS etc.)`);
   $(".meta", card).innerHTML = chips.map(c => c.startsWith("<span") ? c : `<span>${c}</span>`).join("");
   if (sn.kind === "empty") { status("<b>This file is empty</b> (all zeros). The dashcam probably didn't finish saving it."); return; }
-  if (info.noIndex) status("<b>This file looks unfinished</b> (the recording may have been cut off when the car turned off). Trying anyway…");
+  if (info.noIndex) {
+    queue = queue.then(async () => { if (!(await rebuildClip(work, { video, status, btns, bar }))) status("<b>Sorry, this file couldn't be rebuilt.</b> It may be damaged. Try another clip."); }).catch(() => status("<b>The repair ran out of memory or stopped.</b> Try one clip at a time."));
+    return;
+  }
 
   const playable = await tryPlay(video, work);
   if (playable) { status(work === file ? "<b>Plays as it is.</b> Tap play." : "<b>Fixed!</b> It had extra data stuck in front. Tap play."); addSave(btns, work, file.name.replace(/\.[^.]+$/, "") + (work === file ? "" : "-iphone") + ".mp4", work === file ? "Save a copy" : "Save video"); return; }
