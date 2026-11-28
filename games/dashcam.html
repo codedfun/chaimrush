@@ -52,6 +52,9 @@ video{width:100%;border-radius:12px;background:#000;max-height:70vh}
 .btns button.go{background:var(--teal);color:#06231f}
 .tip{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
 .tip b{color:var(--ink)}
+details.dbg{background:var(--panel2);border-radius:12px;padding:8px 12px;font-size:12.5px;color:var(--muted)}
+details.dbg summary{cursor:pointer;font-weight:700;color:var(--ink)}
+details.dbg pre{white-space:pre-wrap;word-break:break-all;margin:8px 0 0;font-size:11.5px;line-height:1.4}
 .small{font-size:12px;color:var(--muted);line-height:1.4;margin:0}
 .small a{color:var(--muted)}
 </style>
@@ -104,6 +107,30 @@ async function readInfo(file) {
   }
   return info;
 }
+async function sniff(file) {
+  const head = new Uint8Array(await file.slice(0, 2 * 1048576).arrayBuffer());
+  const hex = [...head.slice(0, 48)].map(b => b.toString(16).padStart(2, "0")).join(" ");
+  const ascii = [...head.slice(0, 48)].map(b => b >= 32 && b < 127 ? String.fromCharCode(b) : ".").join("");
+  const at = (i, str) => [...str].every((ch, k) => head[i + k] === ch.charCodeAt(0));
+  const out = { hex, ascii, kind: "unknown", label: "unknown format" };
+  if (head.length < 64 || head.slice(0, 4096).every(b => b === 0)) return { ...out, kind: "empty", label: "empty (all zeros)" };
+  if (at(4, "ftyp") || at(4, "moov") || at(4, "mdat") || at(4, "free") || at(4, "wide") || at(4, "skip")) return { ...out, kind: "mp4", label: "MP4" };
+  // a normal MP4 with something else stuck in front of it (often GPS data)
+  for (let i = 8; i < head.length - 8; i++) if (head[i] === 0x66 && at(i, "ftyp")) return { ...out, kind: "mp4", offset: i - 4, label: `MP4 after ${(i - 4).toLocaleString()} bytes of extra data` };
+  if (head[0] === 0x47 && head[188] === 0x47 && head[376] === 0x47) return { ...out, kind: "ts", label: "MPEG-TS stream" };
+  if (head[4] === 0x47 && head[196] === 0x47 && head[388] === 0x47) return { ...out, kind: "ts", label: "MPEG-TS stream (M2TS)" };
+  if (at(0, "RIFF") && at(8, "AVI ")) return { ...out, kind: "avi", label: "AVI file" };
+  if (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) return { ...out, kind: "mkv", label: "Matroska (MKV)" };
+  if (head[0] === 0 && head[1] === 0 && head[2] === 1 && head[3] === 0xba) return { ...out, kind: "ps", label: "MPEG-PS stream" };
+  // raw video with no packaging: starts with a start code (00 00 01 / 00 00 00 01)
+  for (let i = 0; i < 4096; i++) if (head[i] === 0 && head[i + 1] === 0 && (head[i + 2] === 1 || (head[i + 2] === 0 && head[i + 3] === 1))) {
+    const nal = head[i + (head[i + 2] === 1 ? 3 : 4)];
+    if ([0x40, 0x42, 0x44, 0x46, 0x4e, 0x26, 0x28, 0x02].includes(nal)) return { ...out, kind: "raw", codec: "hevc", label: "raw HEVC video stream", offset: i };
+    if ([0x67, 0x27, 0x47, 0x09, 0x06, 0x65, 0x25, 0x41, 0x21].includes(nal)) return { ...out, kind: "raw", codec: "h264", label: "raw H.264 video stream", offset: i };
+    break;
+  }
+  return out;
+}
 const CODEC = { avc1: "H.264", avc3: "H.264", hvc1: "HEVC (H.265)", hev1: "HEVC (H.265, hev1 tag)", mp4v: "MPEG-4", jpeg: "Motion JPEG", mjpa: "Motion JPEG", mp4a: "AAC", alaw: "A-law audio", ulaw: "μ-law audio", sowt: "PCM audio", twos: "PCM audio", lpcm: "PCM audio", ipcm: "PCM audio", ".mp3": "MP3", "ms\u0000\u0011": "ADPCM audio" };
 const IPHONE_OK = new Set(["avc1", "avc3", "hvc1", "mp4a", "mp4v", ".mp3", "ac-3", "alac"]);
 
@@ -126,24 +153,33 @@ $("#file").addEventListener("change", e => { for (const f of e.target.files) add
 async function addClip(file) {
   const card = document.createElement("section"); card.className = "clip";
   card.innerHTML = `<h2>${esc(file.name)}</h2><div class="meta"></div><video controls playsinline preload="metadata"></video>
-    <p class="status">Checking the video…</p><div class="bar" hidden><i></i></div><div class="btns"></div>`;
+    <p class="status">Checking the video…</p><div class="bar" hidden><i></i></div><div class="btns"></div>
+    <details class="dbg"><summary>Details (screenshot this if it won't play)</summary><pre></pre></details>`;
   $("#clips").prepend(card);
   const video = $("video", card), status = t => $(".status", card).innerHTML = t, btns = $(".btns", card), bar = $(".bar", card);
-  const info = await readInfo(file).catch(() => ({ tracks: [] }));
+  const sn = await sniff(file).catch(() => ({ kind: "unknown", label: "unreadable", hex: "", ascii: "" }));
+  const dbg = $("details.dbg pre", card), log = t => { dbg.textContent += t + "\n"; };
+  log(`Format: ${sn.label}\nSize: ${file.size.toLocaleString()} bytes\nFirst bytes: ${sn.hex}\nAs text: ${sn.ascii}`);
+  // cut off anything stuck in front of a normal MP4
+  const work = sn.kind === "mp4" && sn.offset ? new File([file.slice(sn.offset)], file.name, { type: "video/mp4" }) : file;
+  const info = await readInfo(work).catch(() => ({ tracks: [] }));
   const v = info.tracks.find(t => t.kind === "vide"), a = info.tracks.find(t => t.kind === "soun");
   const chips = [mb(file.size)];
+  if (sn.kind !== "mp4" || sn.offset) chips.push(`<span class="${sn.kind === "unknown" || sn.kind === "empty" ? "bad" : ""}">${esc(sn.label)}</span>`);
   if (info.duration) chips.push(`${Math.floor(info.duration / 60)}:${String(Math.round(info.duration % 60)).padStart(2, "0")} long`);
   if (v) chips.push(`<span class="${IPHONE_OK.has(v.codec) ? "" : "bad"}">${CODEC[v.codec] || v.codec} video${v.w ? ` · ${v.w}×${v.h}` : ""}</span>`);
   if (a) chips.push(`<span class="${IPHONE_OK.has(a.codec) ? "" : "bad"}">${CODEC[a.codec] || a.codec}${CODEC[a.codec]?.includes("audio") ? "" : " audio"}</span>`);
   const extra = info.tracks.filter(t => t.kind !== "vide" && t.kind !== "soun").length; if (extra) chips.push(`${extra} data track${extra > 1 ? "s" : ""} (GPS etc.)`);
   $(".meta", card).innerHTML = chips.map(c => c.startsWith("<span") ? c : `<span>${c}</span>`).join("");
+  if (sn.kind === "empty") { status("<b>This file is empty</b> (all zeros). The dashcam probably didn't finish saving it."); return; }
   if (info.noIndex) status("<b>This file looks unfinished</b> (the recording may have been cut off when the car turned off). Trying anyway…");
 
-  const playable = await tryPlay(video, file);
-  if (playable) { status("<b>Plays as it is.</b> Tap play."); addSave(btns, file, file.name, "Save a copy"); return; }
-  const hevc = v && (v.codec === "hev1" || v.codec === "hvc1"), h264 = v && v.codec.startsWith("avc");
+  const playable = await tryPlay(video, work);
+  if (playable) { status(work === file ? "<b>Plays as it is.</b> Tap play." : "<b>Fixed!</b> It had extra data stuck in front. Tap play."); addSave(btns, work, file.name.replace(/\.[^.]+$/, "") + (work === file ? "" : "-iphone") + ".mp4", work === file ? "Save a copy" : "Save video"); return; }
+  const hevc = (v && (v.codec === "hev1" || v.codec === "hvc1")) || sn.codec === "hevc", h264 = (v && v.codec.startsWith("avc")) || sn.codec === "h264";
+  const inArgs = sn.kind === "raw" ? ["-f", sn.codec, "-framerate", "30"] : [];
   status(`Your phone can't play this file as it is${v && !IPHONE_OK.has(v.codec) ? ` (its video is labeled <b>${CODEC[v.codec] || v.codec}</b>)` : a && !IPHONE_OK.has(a.codec) ? ` (its sound is <b>${CODEC[a.codec] || a.codec}</b>)` : ""}. Fixing it…`);
-  queue = queue.then(() => repair(file, { video, status, btns, bar, quickFirst: !v || hevc || h264, hevc })).catch(() => {});
+  queue = queue.then(() => repair(work, { video, status, btns, bar, quickFirst: !v || hevc || h264, hevc, inArgs, log })).catch(() => {});
 }
 function tryPlay(video, blob) {
   return new Promise(resolve => {
@@ -155,7 +191,7 @@ function tryPlay(video, blob) {
     video.src = url; video.load();
   });
 }
-async function repair(file, { video, status, btns, bar, quickFirst, hevc }) {
+async function repair(file, { video, status, btns, bar, quickFirst, hevc, inArgs = [], log = () => {} }) {
   let ff;
   try { ff = await getFFmpeg(status); }
   catch { status("<b>The repair tool couldn't load.</b> Check your internet connection (it's needed the first time) and try again."); return; }
@@ -163,11 +199,14 @@ async function repair(file, { video, status, btns, bar, quickFirst, hevc }) {
   await ff.createDir(dir); await ff.mount("WORKERFS", { files: [file] }, dir);
   let pct = 0; const onProg = ({ progress }) => { if (progress >= 0 && progress <= 1) { pct = progress; bar.firstElementChild.style.width = Math.round(progress * 100) + "%"; } };
   ff.on("progress", onProg);
+  const lines = []; const onLog = ({ message }) => { lines.push(message); if (lines.length > 40) lines.shift(); };
+  ff.on("log", onLog);
   const run = async (args, label) => {
     bar.hidden = false; bar.firstElementChild.style.width = "0%"; status(label);
     try { await ff.deleteFile(out); } catch {}
-    const code = await ff.exec(["-hide_banner", "-y", "-i", input, ...args, out]);
-    if (code !== 0) return null;
+    lines.length = 0;
+    const code = await ff.exec(["-hide_banner", "-y", ...inArgs, "-fflags", "+genpts", "-i", input, ...args, out]);
+    if (code !== 0) { log(`\nffmpeg (${args.includes("copy") ? "quick fix" : "convert"}) said:\n` + lines.filter(l => !/^\s*(built with|configuration|lib\w+ +\d)/.test(l)).slice(-12).join("\n")); return null; }
     const data = await ff.readFile(out);
     return data && data.length > 1000 ? new Blob([data.buffer], { type: "video/mp4" }) : null;
   };
@@ -187,7 +226,7 @@ async function repair(file, { video, status, btns, bar, quickFirst, hevc }) {
   } catch (e) {
     status("<b>The repair ran out of memory or stopped.</b> Try one clip at a time, or close other apps and try again.");
   } finally {
-    ff.off("progress", onProg); bar.hidden = true;
+    ff.off("progress", onProg); ff.off("log", onLog); bar.hidden = true;
     try { await ff.unmount(dir); await ff.deleteDir(dir); } catch {}
     try { await ff.deleteFile(out); } catch {}
   }
