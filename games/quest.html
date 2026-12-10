@@ -63,6 +63,8 @@ label.sbtn{display:block}
 .levels button.sel{background:var(--teal);color:#06231f}
 .levels button.sel span{color:#06231f}
 .levels button:disabled{opacity:.45;cursor:default}
+.levels .world{grid-column:1/-1;margin:6px 0 0;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal)}
+.levels .world:first-child{margin-top:0}
 .big{border:0;border-radius:16px;background:var(--coral);color:#1b0f0c;font-family:var(--display);font-size:24px;padding:14px;width:100%;box-shadow:0 5px 0 #b8402f}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #b8402f}
 .ghost{border:0;background:transparent;color:var(--muted);font-weight:500;padding:6px;text-decoration:underline;text-underline-offset:3px;text-align:center}
@@ -105,7 +107,7 @@ label.sbtn{display:block}
   <div class="card">
     <a class="back" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Games</a>
     <h1>Chaim<br><span>Quest</span></h1>
-    <p>Run and jump across the city rooftops. Stomp the slimes, bump crates for power-ups, and reach the flagpole at the end: grab it, slide down and run into the castle. Grab a Power Gem to grow; if a monster hits you, you shrink instead of losing a life.</p>
+    <p>Run and jump through four worlds: city rooftops, snowy peaks (watch out, the ice is slippery), a Festival of Lights, and a floaty low-gravity Moon Base. Stomp the slimes, bump crates for power-ups, and reach the flagpole at the end: grab it, slide down and run into the castle. Grab a Power Gem to grow; if a monster hits you, you shrink instead of losing a life.</p>
     <div class="facebox">
       <img id="faceImg" alt="Your hero's face">
       <div class="fb"><b>Your hero's face</b>
@@ -363,7 +365,95 @@ const LEVELS = [
     a.ground(154, 180); a.slime(160); a.slime(164); a.spikes(168, 170); a.roller(175);
     a.ground(183, 210); a.arc(179, 5, 9, 2); a.block(188, 8, "B"); a.block(189, 8, "L"); a.stairsUp(194, 3); a.door(202);
   }) },
+  // ----- World 2: Frost Peaks (icy ground is a little slippery) -----
+  { name: "Snowy Start", theme: "snow", build: () => makeLevel(160, a => {
+    a.ground(0, 30); a.coins(5, 5, 9); a.block(10, 8, "B"); a.block(11, 8, "P"); a.block(12, 8, "B"); a.slime(20);
+    a.ground(33, 60); a.arc(29, 5, 9, 2); a.stairsUp(38, 3); a.row(41, 46, 9); a.coins(41, 5, 8); a.stairsDown(46, 3); a.slime(52);
+    a.ground(64, 95); a.arc(60, 5, 9, 2); a.roller(72); a.spikes(80, 82); a.coins(84, 6, 9); a.slime(90);
+    a.mover(97, 10, 3, 4, 1.6); a.coins(97, 7, 8);
+    a.ground(106, 130); a.slime(112); a.block(118, 8, "P"); a.roller(124);
+    a.ground(134, 160); a.arc(130, 5, 9, 2); a.slime(140); a.door(150);
+  }) },
+  { name: "Icicle Ridge", theme: "snow", build: () => makeLevel(180, a => {
+    a.ground(0, 22); a.coins(4, 4, 9); a.block(9, 8, "P"); a.slime(16);
+    a.ground(25, 30); a.ground(33, 38); a.ground(41, 46); a.arc(21, 5, 9, 2); a.arc(29, 5, 9, 2); a.arc(37, 5, 9, 2); a.slime(43);
+    a.ground(49, 75, 11); a.slime(55, 10); a.roller(62, 10); a.row(66, 71, 7, "="); a.coins(66, 5, 6); a.spikes(67, 70, 10);
+    a.spikes(75, 90, 13); a.row(77, 81, 10, "="); a.row(84, 88, 9, "="); a.coins(77, 4, 9); a.coins(84, 4, 8);
+    a.ground(90, 120); a.slime(96); a.slime(100); a.stairsUp(106, 4); a.tower(110, 4); a.stairsDown(111, 4); a.roller(117);
+    a.spikes(120, 128, 13); a.mover(122, 10, 3, 0, 1.5, true); a.coins(122, 3, 5);
+    a.ground(128, 155); a.block(134, 8, "B"); a.block(135, 8, "L"); a.slime(140); a.roller(148);
+    a.ground(158, 180); a.arc(154, 5, 9, 2); a.door(170);
+  }) },
+  { name: "Blizzard Summit", theme: "snow", build: () => makeLevel(200, a => {
+    a.ground(0, 20); a.coins(4, 4, 9); a.block(8, 8, "B"); a.block(9, 8, "P"); a.slime(14);
+    a.ground(23, 50, 11); a.arc(19, 4, 8, 2); a.roller(30, 10); a.slime(36, 10); a.slime(42, 10); a.row(45, 49, 7, "="); a.coins(45, 4, 6);
+    a.ground(53, 80, 10); a.arc(49, 4, 7, 2); a.stairsUp(58, 2, 10); a.row(60, 66, 8); a.slime(63, 7); a.stairsDown(66, 2, 10); a.roller(73, 9);
+    a.spikes(80, 100, 13); a.mover(82, 10, 2, 6, 2); a.mover(92, 9, 2, 6, 2, false, true); a.row(90, 92, 7, "="); a.coins(83, 14, 7);
+    a.ground(100, 130); a.slime(106); a.slime(110); a.roller(118); a.block(124, 8, "P");
+    a.ground(133, 160, 11); a.arc(130, 3, 8, 2); a.slime(140, 10); a.spikes(146, 148, 10); a.roller(153, 10);
+    a.ground(163, 200); a.arc(160, 3, 9, 2); a.stairsUp(166, 3); a.stairsDown(170, 3); a.slime(178); a.door(190);
+  }) },
+  // ----- World 3: Festival of Lights (Hanukkah) -----
+  { name: "Candle Street", theme: "hanukkah", build: () => makeLevel(170, a => {
+    a.ground(0, 28); a.coins(5, 6, 9); a.block(10, 8, "B"); a.block(11, 8, "P"); a.slime(20);
+    a.ground(31, 58); a.arc(27, 5, 9, 2); a.roller(40); a.row(44, 50, 8); a.coins(44, 6, 7); a.slime(47, 7); a.slime(54);
+    a.ground(62, 90); a.arc(58, 5, 9, 2); a.stairsUp(66, 3); a.stairsDown(69, 3); a.roller(80); a.block(85, 8, "B");
+    a.mover(92, 10, 3, 5, 1.8); a.coins(92, 8, 8);
+    a.ground(103, 135); a.slime(110); a.roller(118); a.spikes(124, 126); a.block(130, 8, "L");
+    a.ground(139, 170); a.arc(135, 5, 9, 2); a.slime(146); a.door(160);
+  }) },
+  { name: "Dreidel Spin", theme: "hanukkah", build: () => makeLevel(190, a => {
+    a.ground(0, 24); a.coins(4, 5, 9); a.block(8, 8, "P"); a.roller(16);
+    a.ground(27, 55); a.arc(23, 5, 9, 2); a.roller(34); a.row(38, 44, 8); a.coins(38, 6, 7); a.roller(46); a.roller(51);
+    a.spikes(55, 70, 13); a.row(57, 61, 10, "="); a.row(64, 68, 9, "="); a.coins(57, 4, 9); a.coins(64, 4, 8);
+    a.ground(70, 100); a.roller(78); a.roller(86); a.slime(94);
+    a.ground(104, 130, 10); a.arc(100, 4, 8, 2); a.roller(112, 9); a.block(118, 6, "B"); a.block(119, 6, "P"); a.roller(125, 9);
+    a.ground(134, 160); a.roller(142); a.roller(150); a.stairsUp(154, 3); a.stairsDown(157, 3);
+    a.ground(163, 190); a.arc(159, 5, 9, 2); a.roller(170); a.door(180);
+  }) },
+  { name: "Eight Nights", theme: "hanukkah", build: () => makeLevel(210, a => {
+    a.ground(0, 22); a.coins(4, 4, 9); a.block(8, 8, "B"); a.block(9, 8, "P"); a.block(10, 8, "B"); a.slime(16);
+    a.ground(25, 30); a.ground(33, 38); a.ground(41, 46); a.arc(21, 5, 9, 2); a.arc(29, 5, 9, 2); a.arc(37, 5, 9, 2); a.roller(43);
+    a.ground(49, 75, 11); a.slime(55, 10); a.roller(62, 10); a.spikes(67, 69, 10); a.coins(64, 6, 8);
+    a.spikes(75, 97, 13); a.mover(77, 10, 2, 6, 2); a.mover(87, 9, 2, 6, 2, false, true); a.row(85, 87, 7, "="); a.coins(78, 16, 7);
+    a.ground(97, 125); a.slime(102); a.roller(108); a.stairsUp(114, 4); a.tower(118, 4); a.stairsDown(119, 4);
+    a.ground(127, 155, 10); a.arc(123, 4, 8, 2); a.roller(135, 9); a.block(141, 6, "P"); a.slime(148, 9);
+    a.ground(158, 185); a.slime(164); a.roller(170); a.spikes(175, 177);
+    a.ground(188, 210); a.arc(184, 5, 9, 2); a.block(192, 8, "L"); a.door(200);
+  }) },
+  // ----- World 4: Moon Base (low gravity: floaty, high jumps) -----
+  { name: "Liftoff", theme: "space", build: () => makeLevel(180, a => {
+    a.ground(0, 25); a.coins(5, 5, 9); a.block(10, 8, "P"); a.slime(18);
+    a.ground(31, 50); a.arc(25, 6, 8, 3); a.roller(40);
+    a.ground(56, 70, 10); a.arc(50, 6, 7, 3); a.slime(62, 9);
+    a.ground(76, 100); a.arc(70, 6, 8, 3); a.roller(85); a.slime(92); a.tower(96, 3);
+    a.spikes(100, 108, 13); a.ground(108, 130, 9); a.arc(100, 8, 6, 3); a.slime(118, 8); a.block(124, 4, "B");
+    a.ground(136, 180); a.arc(130, 6, 8, 3); a.roller(146); a.slime(154); a.door(170);
+  }) },
+  { name: "Crater Hop", theme: "space", build: () => makeLevel(190, a => {
+    a.ground(0, 20); a.coins(4, 4, 9); a.block(8, 8, "P"); a.slime(14);
+    a.ground(26, 32, 11); a.ground(39, 45, 10); a.ground(52, 58, 11); a.ground(65, 71, 9);
+    a.arc(20, 6, 8, 3); a.arc(33, 6, 7, 3); a.arc(46, 6, 7, 3); a.arc(59, 6, 6, 3); a.roller(42, 9);
+    a.spikes(71, 90, 13); a.mover(76, 9, 3, 6, 2); a.coins(76, 9, 7);
+    a.ground(90, 115); a.slime(96); a.roller(104); a.row(108, 113, 7, "="); a.coins(108, 5, 6);
+    a.ground(121, 145, 10); a.arc(115, 6, 7, 3); a.slime(128, 9); a.roller(136, 9);
+    a.ground(151, 190); a.arc(145, 6, 8, 3); a.slime(160); a.roller(168); a.door(180);
+  }) },
+  { name: "Star Station", theme: "space", build: () => makeLevel(210, a => {
+    a.ground(0, 22); a.coins(4, 4, 9); a.block(8, 8, "B"); a.block(9, 8, "P"); a.block(10, 8, "L"); a.roller(16);
+    a.ground(28, 50, 10); a.arc(22, 6, 7, 3); a.slime(34, 9); a.roller(42, 9);
+    a.spikes(50, 70, 13); a.mover(55, 9, 2, 0, 1.4, true); a.mover(62, 8, 2, 0, 1.6, true); a.coins(55, 2, 4); a.coins(62, 2, 3);
+    a.ground(70, 95, 11); a.roller(78, 10); a.slime(84, 10); a.slime(90, 10);
+    a.ground(101, 125, 9); a.arc(95, 6, 7, 3); a.slime(108, 8); a.block(114, 4, "P"); a.roller(119, 8);
+    a.spikes(125, 140, 13); a.row(130, 134, 8, "="); a.coins(130, 4, 7);
+    a.ground(140, 170); a.slime(146); a.roller(152); a.roller(160);
+    a.ground(176, 210); a.arc(170, 6, 8, 3); a.block(185, 8, "B"); a.slime(190); a.door(200);
+  }) },
 ];
+const WORLDS = [[0, "World 1 · City Rooftops"], [9, "World 2 · Frost Peaks"], [12, "World 3 · Festival of Lights"], [15, "World 4 · Moon Base"]];
+// each world's physics: icy ground slides a little; the moon has low gravity
+const THEMES = { city: { grav: 1, fall: 18, ice: false }, snow: { grav: 1, fall: 18, ice: true }, hanukkah: { grav: 1, fall: 18, ice: false }, space: { grav: 0.6, fall: 12, ice: false } };
+let TH = THEMES.city, theme = "city";
 
 /* ================= state ================= */
 const cv = $("#cv"), g = cv.getContext("2d");
@@ -384,9 +474,12 @@ let selected = Math.min(unlocked, LEVELS.length) - 1;
 const keys = { left: false, right: false, jump: false };
 let jumpPressedAt = -1, jumpHeld = false;
 
+if (unlocked === 9 && store.get("quest:worlds") !== "1") { unlocked = 10; store.set("quest:unlocked", "10"); }
+store.set("quest:worlds", "1");
 function renderLevels() {
   const box = $("#levels"); box.innerHTML = "";
   LEVELS.forEach((l, i) => {
+    const w = WORLDS.find(x => x[0] === i); if (w) { const h = document.createElement("p"); h.className = "world"; h.textContent = w[1]; box.appendChild(h); }
     const b = document.createElement("button"); b.disabled = i >= unlocked; b.className = i === selected ? "sel" : "";
     b.innerHTML = `<b>${i + 1}</b><span>${i < unlocked ? l.name : "Locked"}</span>`;
     b.setAttribute("aria-label", i < unlocked ? `Level ${i + 1}, ${l.name}` : `Level ${i + 1}, locked`);
@@ -401,7 +494,7 @@ let items = [], shots = [];
 function setBig(b) { P.big = b; P.h = b ? BIG_H : SMALL_H; P.grow = 0.5; if (!b) P.spark = false; syncFire(); }
 function syncFire() { const f = document.getElementById("btnF"); if (f) f.hidden = !(P && P.spark); }
 function loadLevel(i, carry) {
-  lvlIndex = i; level = LEVELS[i].build();
+  lvlIndex = i; level = LEVELS[i].build(); theme = LEVELS[i].theme || "city"; TH = THEMES[theme];
   P = { x: level.start.x, y: level.start.y, vx: 0, vy: 0, dbl: 0, w: 0.72, h: SMALL_H, big: false, spark: false, grow: 0, onGround: false, coyote: 0, face: 1, run: 0, inv: 0, squash: 0 };
   if (carry) { setBig(carry.big); P.spark = carry.spark && carry.big; }
   setBig(true); P.grow = 0; P.spark = true;                     // every level starts with the Spark Orb power (big, with sparks to throw)
@@ -540,8 +633,8 @@ function update(dt) {
   }
   // input
   const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-  const accel = P.onGround ? 42 : 26, maxV = 6.2;
-  if (dir) { P.vx += dir * accel * dt; P.face = dir; } else { const f = (P.onGround ? 34 : 8) * dt; P.vx = Math.abs(P.vx) <= f ? 0 : P.vx - Math.sign(P.vx) * f; }
+  const accel = P.onGround ? (TH.ice ? 24 : 42) : 26, maxV = 6.2;
+  if (dir) { P.vx += dir * accel * dt; P.face = dir; } else { const f = (P.onGround ? (TH.ice ? 9 : 34) : 8) * dt; P.vx = Math.abs(P.vx) <= f ? 0 : P.vx - Math.sign(P.vx) * f; }
   P.vx = Math.max(-maxV, Math.min(maxV, P.vx));
   P.coyote = P.onGround ? 0.1 : Math.max(0, P.coyote - dt);
   const buffered = performance.now() - jumpPressedAt < 130;
@@ -552,7 +645,7 @@ function update(dt) {
     for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; pops.push({ kind: "puff", x: P.x + Math.cos(a) * 0.2, y: P.y + 0.05, vx: Math.cos(a) * 3, vy: Math.sin(a) * 1.2 + 0.6, t: 0.35 }); }
   }
   if (!jumpHeld && P.vy < -5.5) P.vy = -5.5;                   // release early for a short hop
-  P.vy = Math.min(18, P.vy + 38 * dt);
+  P.vy = Math.min(TH.fall, P.vy + 38 * TH.grav * dt);
   // ride a moving platform
   if (P.platform) { P.x += P.platform.dx; P.y += P.platform.dy; }
   moveX(P, P.vx * dt);
@@ -641,6 +734,9 @@ function update(dt) {
 /* ================= drawing ================= */
 function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 function drawBackground(t) {
+  if (theme === "snow") return drawSnowSky(t);
+  if (theme === "hanukkah") return drawFestivalSky(t);
+  if (theme === "space") return drawSpaceSky(t);
   const sky = g.createLinearGradient(0, 0, 0, H);
   const hue = [0, 30, -20][lvlIndex] || 0;
   sky.addColorStop(0, `hsl(${250 + hue} 55% 12%)`); sky.addColorStop(0.55, `hsl(${280 + hue} 45% 28%)`); sky.addColorStop(0.85, `hsl(${330 + hue} 70% 55%)`);
@@ -661,14 +757,85 @@ function drawBackground(t) {
     }
   }
 }
+const rnd1 = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+function drawStars(t, n, k) {
+  for (let i = 0; i < n; i++) { const x = ((rnd1(i) * W * 2 - camX * k) % (W + 20) + W + 20) % (W + 20) - 10, y = rnd1(i + 99) * (viewTop + ROWS * T * 0.7);
+    g.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t * (0.5 + rnd1(i + 7)) + i)); g.fillStyle = "#fff6ea"; g.fillRect(x, y, 2, 2); }
+  g.globalAlpha = 1;
+}
+function hills(k, col, cap, base, hmul, step) {   // a parallax row of peaks
+  const off = -(camX * k) % (T * step);
+  for (let i = -1; i < W / (T * step) + 2; i++) {
+    const bx = off + i * T * step, seed = rnd1(i + Math.floor(camX * k / (T * step))), ph = T * (base + seed * hmul), by = viewTop + ROWS * T - T * 2;
+    g.fillStyle = col; g.beginPath(); g.moveTo(bx - T * step * 0.2, by + T * 2); g.lineTo(bx + T * step * 0.5, by - ph); g.lineTo(bx + T * step * 1.2, by + T * 2); g.fill();
+    if (cap) { g.fillStyle = cap; g.beginPath(); g.moveTo(bx + T * step * 0.5, by - ph); g.lineTo(bx + T * step * 0.32, by - ph * 0.72); g.lineTo(bx + T * step * 0.44, by - ph * 0.78); g.lineTo(bx + T * step * 0.55, by - ph * 0.7); g.lineTo(bx + T * step * 0.68, by - ph * 0.74); g.closePath(); g.fill(); }
+  }
+}
+// Frost Peaks: a pale winter sky, snowy mountains and falling snow
+function drawSnowSky(t) {
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#3a5a9a"); sky.addColorStop(0.6, "#8fb4e6"); sky.addColorStop(1, "#d8e8fa");
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  hills(0.12, "#6f8fc4", "#f4f9ff", 5, 4, 9); hills(0.3, "#5a76ad", "#eef6ff", 3, 3, 6);
+  g.fillStyle = "#fff";
+  for (let i = 0; i < 90; i++) { const sp = 0.5 + rnd1(i) * 1.2, x = ((rnd1(i + 3) * W + Math.sin(t * sp + i) * 20 - camX * 0.4 * sp) % W + W) % W, y = ((rnd1(i + 5) * H + t * 40 * sp) % H);
+    g.globalAlpha = 0.5 + rnd1(i + 9) * 0.5; g.beginPath(); g.arc(x, y, 1 + sp * 1.3, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+}
+// Festival of Lights: a starry night, houses with menorahs glowing in the windows, and big menorahs in the distance
+function menorah(x, y, s, lit, t) {
+  g.fillStyle = "#ffc93c";
+  g.fillRect(x - s * 0.5, y, s, s * 0.08); g.fillRect(x - s * 0.06, y - s * 0.55, s * 0.12, s * 0.6);
+  for (let k = -4; k <= 4; k++) {
+    const cx = x + k * s * 0.13, top = k === 0 ? y - s * 1.05 : y - s * 0.85;
+    g.fillStyle = "#ffc93c"; g.fillRect(cx - s * 0.025, top + s * 0.18, s * 0.05, (k === 0 ? s * 0.5 : s * 0.3) + s * 0.1);
+    if (k) { g.strokeStyle = "#ffc93c"; g.lineWidth = s * 0.04; g.beginPath(); g.moveTo(cx, top + s * 0.4); g.quadraticCurveTo(cx, y - s * 0.2, x, y - s * 0.2); g.stroke(); }
+    if (lit) { g.fillStyle = "#fff2c2"; g.fillRect(cx - s * 0.03, top + s * 0.04, s * 0.06, s * 0.14);
+      const f = 1 + Math.sin(t * 9 + k) * 0.15; g.fillStyle = "#ffb43a"; g.beginPath(); g.ellipse(cx, top - s * 0.02, s * 0.035 * f, s * 0.075 * f, 0, 0, 7); g.fill(); }
+  }
+}
+function drawFestivalSky(t) {
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#070d2e"); sky.addColorStop(0.7, "#14275e"); sky.addColorStop(1, "#24418a");
+  g.fillStyle = sky; g.fillRect(0, 0, W, H); drawStars(t, 70, 0.05);
+  const k0 = 0.12, off0 = -(camX * k0) % (T * 30);
+  for (let i = -1; i < W / (T * 30) + 2; i++) menorah(off0 + i * T * 30 + T * 12, viewTop + ROWS * T - T * 4.6, T * 3.2, true, t);
+  const k = 0.35, step = 3.2, off = -(camX * k) % (T * step);
+  for (let i = -1; i < W / (T * step) + 2; i++) {
+    const n = i + Math.floor(camX * k / (T * step)), bx = off + i * T * step, hh = T * (2 + rnd1(n) * 2.2), by = viewTop + ROWS * T - T * 2 - hh;
+    g.fillStyle = "#1a2350"; g.fillRect(bx, by, T * 2.8, hh + T * 2);
+    g.beginPath(); g.moveTo(bx - T * 0.2, by); g.lineTo(bx + T * 1.4, by - T * 1.1); g.lineTo(bx + T * 3, by); g.fill();
+    const wx = bx + T * 0.7, wy = by + T * 0.6; g.fillStyle = "#8a6a2e"; g.fillRect(wx, wy, T * 1.4, T * 0.9);
+    if (rnd1(n + 50) > 0.45) menorah(wx + T * 0.7, wy + T * 0.75, T * 0.75, true, t);
+  }
+}
+// Moon Base: deep space, twinkling stars, a ringed planet and grey moon hills
+function drawSpaceSky(t) {
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#05031a"); sky.addColorStop(1, "#1d1240");
+  g.fillStyle = sky; g.fillRect(0, 0, W, H); drawStars(t, 140, 0.03);
+  const px = W * 0.72 - camX * 0.02, py = viewTop + T * 3.2, r = T * 1.6;
+  g.fillStyle = "#ff9a5a"; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
+  g.fillStyle = "rgba(255,255,255,.18)"; g.beginPath(); g.arc(px - r * 0.3, py - r * 0.3, r * 0.6, 0, 7); g.fill();
+  g.strokeStyle = "#ffd36b"; g.lineWidth = T * 0.14; g.beginPath(); g.ellipse(px, py, r * 1.7, r * 0.45, -0.3, 0, 7); g.stroke();
+  g.fillStyle = "#9ff8ff"; g.beginPath(); g.arc(W * 0.2 - camX * 0.04, viewTop + T * 2, T * 0.5, 0, 7); g.fill();
+  hills(0.2, "#3b3656", null, 1.5, 2, 7); hills(0.4, "#2e2a46", null, 1, 1.5, 4);
+}
 function drawTile(ch, x, y, t) {
   const px = x * T - camX, py = viewTop + y * T;
   if (px < -T || px > W) return;
   if (ch === "#") {
     const top = y === 0 || tileAt(x, y - 1) !== "#";
-    g.fillStyle = "#3a3270"; g.fillRect(px, py, T + 0.5, T + 0.5);
+    const PAL = { city: ["#3a3270", "#8a7fd0", "#c9c4e8"], snow: ["#4f6aa3", "#e8f3ff", "#ffffff"], hanukkah: ["#22306e", "#ffc93c", "#fff2c2"], space: ["#45435e", "#8c8aa8", "#c9c7e0"] }[theme];
+    g.fillStyle = PAL[0]; g.fillRect(px, py, T + 0.5, T + 0.5);
     g.fillStyle = "rgba(0,0,0,.18)"; if ((x + y) % 2) g.fillRect(px + T * 0.1, py + T * 0.45, T * 0.8, T * 0.08);
-    if (top) { g.fillStyle = "#8a7fd0"; g.fillRect(px, py, T + 0.5, T * 0.2); g.fillStyle = "#c9c4e8"; g.fillRect(px, py, T + 0.5, T * 0.07); }
+    if (theme === "space" && (x + y) % 3 === 0) { g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.arc(px + T * 0.5, py + T * 0.6, T * 0.18, 0, 7); g.fill(); }
+    if (theme === "hanukkah" && !top) { g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(px + T * 0.48, py, T * 0.04, T); }
+    if (top) { g.fillStyle = PAL[1]; g.fillRect(px, py, T + 0.5, theme === "snow" ? T * 0.3 : T * 0.2); g.fillStyle = PAL[2]; g.fillRect(px, py, T + 0.5, T * 0.07);
+      if (theme === "snow") { g.fillStyle = PAL[1]; g.beginPath(); g.arc(px + T * (0.25 + (x % 3) * 0.25), py + T * 0.3, T * 0.1, 0, Math.PI); g.fill(); } }
+  } else if (ch === "X" && theme !== "city") {
+    const C = { snow: ["#9fd4ff", "#6aa8e0"], hanukkah: ["#2f5fd8", "#f2f6ff"], space: ["#6b6f86", "#3e4156"] }[theme];
+    g.fillStyle = C[0]; g.fillRect(px, py, T, T); g.fillStyle = C[1];
+    if (theme === "space") { for (const [ax, ay] of [[0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85]]) { g.beginPath(); g.arc(px + T * ax, py + T * ay, T * 0.06, 0, 7); g.fill(); } g.fillRect(px, py + T * 0.48, T, T * 0.04); }
+    else { g.fillRect(px, py + T * 0.48, T, T * 0.05); g.fillRect(px + T * 0.48, py, T * 0.05, T); }
+    g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(px + T * 0.08, py + T * 0.08, T * 0.3, T * 0.06);
   } else if (ch === "X") {
     g.fillStyle = "#c2563f"; g.fillRect(px, py, T, T);
     g.fillStyle = "#8a3426"; g.fillRect(px, py + T * 0.48, T, T * 0.06); g.fillRect(px + T * 0.48, py, T * 0.06, T * 0.48); g.fillRect(px + T * 0.2, py + T * 0.52, T * 0.06, T * 0.48); g.fillRect(px + T * 0.75, py + T * 0.52, T * 0.06, T * 0.48);
@@ -685,11 +852,12 @@ function drawTile(ch, x, y, t) {
       g.fill();
     }
   } else if (ch === "=") {
-    g.fillStyle = "#5c568a"; g.fillRect(px, py, T, T * 0.28);
-    g.fillStyle = "#9a93d0"; g.fillRect(px, py, T, T * 0.08);
+    const C = { city: ["#5c568a", "#9a93d0"], snow: ["#bfe0ff", "#ffffff"], hanukkah: ["#c9921a", "#ffd36b"], space: ["#5a5a78", "#a9a9c8"] }[theme];
+    g.fillStyle = C[0]; g.fillRect(px, py, T, T * 0.28);
+    g.fillStyle = C[1]; g.fillRect(px, py, T, T * 0.08);
     g.fillStyle = "#2c2846"; g.fillRect(px + T * 0.15, py + T * 0.28, T * 0.08, T * 0.3); g.fillRect(px + T * 0.77, py + T * 0.28, T * 0.08, T * 0.3);
   } else if (ch === "^") {
-    g.fillStyle = "#c9c4e8";
+    g.fillStyle = theme === "snow" ? "#cfeeff" : "#c9c4e8";
     for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(px + i * T / 3, py + T); g.lineTo(px + i * T / 3 + T / 6, py + T * 0.35); g.lineTo(px + (i + 1) * T / 3, py + T); g.fill(); }
     g.fillStyle = "#ff6a55"; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(px + i * T / 3 + T / 6, py + T * 0.4, T * 0.05, 0, 7); g.fill(); }
   }
@@ -739,7 +907,7 @@ function drawEnemy(e, t) {
     g.save(); g.translate(px, py);
     if (!e.alive && e.squish < 0) g.scale(1, -1), g.translate(0, u * 0.7);
     const w = u * 0.9 * (flat ? 1.3 : 1 + wob), h = u * 0.7 * (flat ? 0.3 : 1 - wob);
-    g.fillStyle = "#7ad14a"; g.beginPath(); g.moveTo(-w / 2, 0); g.quadraticCurveTo(-w / 2, -h * 1.3, 0, -h); g.quadraticCurveTo(w / 2, -h * 1.3, w / 2, 0); g.closePath(); g.fill();
+    g.fillStyle = { city: "#7ad14a", snow: "#e8f6ff", hanukkah: "#4a8cff", space: "#c06bff" }[theme]; g.beginPath(); g.moveTo(-w / 2, 0); g.quadraticCurveTo(-w / 2, -h * 1.3, 0, -h); g.quadraticCurveTo(w / 2, -h * 1.3, w / 2, 0); g.closePath(); g.fill();
     g.fillStyle = "rgba(255,255,255,.35)"; g.beginPath(); g.ellipse(-w * 0.18, -h * 0.75, w * 0.12, h * 0.12, -0.4, 0, 7); g.fill();
     if (!flat) {
       const dir = Math.sign(e.vx) || -1;
@@ -748,12 +916,24 @@ function drawEnemy(e, t) {
       g.strokeStyle = "#16133a"; g.lineWidth = u * 0.05; g.beginPath(); g.moveTo(-u * 0.26, -h * 0.86); g.lineTo(-u * 0.04, -h * 0.76); g.moveTo(u * 0.26, -h * 0.86); g.lineTo(u * 0.04, -h * 0.76); g.stroke();
     }
     g.restore();
+  } else if (theme === "hanukkah") {
+    // a spinning dreidel: a square body with a point at the bottom and a handle on top, squashing side to side as it spins
+    const spin = Math.cos(e.x * 3), w = u * 0.62 * Math.max(0.25, Math.abs(spin)), cy = py - u * 0.5;
+    g.save(); g.translate(px, cy); g.rotate(Math.sin(e.x * 1.5) * 0.15);
+    g.fillStyle = "#c9921a"; g.fillRect(-u * 0.05, -u * 0.48, u * 0.1, u * 0.18);
+    g.fillStyle = spin > 0 ? "#3b6fe0" : "#2a50b0"; rr(-w / 2, -u * 0.3, w, u * 0.5, u * 0.06); g.fill();
+    g.beginPath(); g.moveTo(-w / 2, u * 0.2); g.lineTo(0, u * 0.48); g.lineTo(w / 2, u * 0.2); g.fill();
+    g.strokeStyle = "#ffc93c"; g.lineWidth = u * 0.05; rr(-w / 2, -u * 0.3, w, u * 0.5, u * 0.06); g.stroke();
+    if (w > u * 0.3) { g.strokeStyle = "#fff6ea"; g.lineWidth = u * 0.045; const sr = u * 0.13;
+      for (const s0 of [-Math.PI / 2, Math.PI / 2]) { g.beginPath(); for (let k = 0; k < 3; k++) { const a = s0 + k * Math.PI * 2 / 3; g.lineTo(Math.cos(a) * sr * (w / (u * 0.62)), -u * 0.05 + Math.sin(a) * sr); } g.closePath(); g.stroke(); } }
+    g.restore();
   } else {
     const r = u * 0.4, cx = px, cy = py - r, rot = e.x * 2.5;
     g.save(); g.translate(cx, cy); g.rotate(rot);
-    g.fillStyle = "#c9c4e8";
+    g.fillStyle = { city: "#c9c4e8", snow: "#dff4ff", space: "#ff8a5a", hanukkah: "#c9c4e8" }[theme];
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(Math.cos(a - 0.25) * r, Math.sin(a - 0.25) * r); g.lineTo(Math.cos(a) * r * 1.45, Math.sin(a) * r * 1.45); g.lineTo(Math.cos(a + 0.25) * r, Math.sin(a + 0.25) * r); g.fill(); }
-    g.fillStyle = "#3a2f6e"; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+    g.fillStyle = { city: "#3a2f6e", snow: "#7fc8ff", space: "#3a3d52", hanukkah: "#3a2f6e" }[theme]; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+    if (theme === "space") { g.fillStyle = Math.floor(t * 3) % 2 ? "#ff3a2a" : "#5a1a14"; g.beginPath(); g.arc(0, 0, r * 0.25, 0, 7); g.fill(); }
     g.strokeStyle = "#ff6a55"; g.lineWidth = u * 0.06; g.beginPath(); g.arc(0, 0, r * 0.6, 0, 7); g.stroke();
     g.restore();
   }
@@ -790,6 +970,10 @@ function drawCoin(x, y, t) {
   if (px < -T || px > W + T) return;
   g.fillStyle = "#c98a10"; g.beginPath(); g.ellipse(px, py, w, r, 0, 0, 7); g.fill();
   g.fillStyle = "#ffc93c"; g.beginPath(); g.ellipse(px, py, w * 0.78, r * 0.78, 0, 0, 7); g.fill();
+  if (theme === "hanukkah" && w > r * 0.55) {
+    g.strokeStyle = "#c98a10"; g.lineWidth = Math.max(1, T * 0.035); const sr = r * 0.5, sx = w / r;
+    for (const s0 of [-Math.PI / 2, Math.PI / 2]) { g.beginPath(); for (let k = 0; k < 3; k++) { const a = s0 + k * Math.PI * 2 / 3; g.lineTo(px + Math.cos(a) * sr * sx, py + Math.sin(a) * sr); } g.closePath(); g.stroke(); }
+  }
 }
 function drawFlag(t) {
   if (!level.cp) return;
