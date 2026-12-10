@@ -113,7 +113,7 @@ label.sbtn{display:block}
       </div>
     </div>
     <div class="levels" id="levels"></div>
-    <div class="how"><div>◀ ▶ to run</div><div>Jump button, hold to go higher. Tap again in the air to double jump, and once more to triple jump</div><div>Hit crates from below for power-ups</div><div>Reach the flag halfway: lose a life after it and you start there</div><div>Got a power-up you don't need? It's saved in the box at the top. Tap the box to use it</div></div>
+    <div class="how"><div>◀ ▶ to run</div><div>Jump button, hold to go higher. Tap again in the air to jump again, as many times as you like</div><div>Hit crates from below for power-ups</div><div>Reach the flag halfway: lose a life after it and you start there</div><div>Got a power-up you don't need? It's saved in the box at the top. Tap the box to use it</div></div>
     <button class="big" id="playBtn">Play</button>
   </div>
 </div>
@@ -544,10 +544,10 @@ function update(dt) {
   P.vx = Math.max(-maxV, Math.min(maxV, P.vx));
   P.coyote = P.onGround ? 0.1 : Math.max(0, P.coyote - dt);
   const buffered = performance.now() - jumpPressedAt < 130;
-  if (P.onGround) P.dbl = 2;                                    // landing gives back both air jumps (double and triple jump)
+  if (P.onGround) P.dbl = 0;                                    // counts air jumps since you left the ground
   if (buffered && (P.onGround || P.coyote > 0)) { P.vy = -18; P.onGround = false; P.coyote = 0; jumpPressedAt = -1; sfx.jump(); P.squash = -0.25; }
-  else if (buffered && P.dbl > 0 && !P.onGround) {              // double and triple jump: tap jump again in the air
-    const third = P.dbl === 1; P.dbl--; P.vy = third ? -13.5 : -15; jumpPressedAt = -1; third ? sfx.jump3() : sfx.jump2(); P.squash = -0.3;
+  else if (buffered && !P.onGround && P.y - P.h > 1.6) {        // unlimited air jumps: tap jump again as often as you like (not past the top of the screen)
+    P.dbl++; P.vy = -14; jumpPressedAt = -1; P.dbl % 2 ? sfx.jump2() : sfx.jump3(); P.squash = -0.3;
     for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; pops.push({ kind: "puff", x: P.x + Math.cos(a) * 0.2, y: P.y + 0.05, vx: Math.cos(a) * 3, vy: Math.sin(a) * 1.2 + 0.6, t: 0.35 }); }
   }
   if (!jumpHeld && P.vy < -5.5) P.vy = -5.5;                   // release early for a short hop
