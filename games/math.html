@@ -61,6 +61,7 @@ h1 span{color:var(--gold)}
 .pad button.wide{grid-column:1 / -1;font-size:16px}
 .pad button.check{background:var(--teal);color:#06231f}
 .pad button.hint{background:var(--panel2);font-size:15px}
+.pad button.hint:disabled{opacity:.4;cursor:default}
 .pad svg{width:24px;height:24px}
 .help{font-size:12.5px;color:var(--muted);text-align:center;margin:0;line-height:1.4}
 @media (prefers-reduced-motion:reduce){.next:active{transform:none}}
@@ -204,14 +205,17 @@ let level = store.get("math:level") || "easy"; if (!LEVELS[level]) level = "easy
 let P, entry, sel = null, done = false, checked = false;
 let solved = +(store.get("math:solved") || 0);
 function newPuzzle() {
-  P = generate(level); entry = P.v.map((x, k) => P.shown[k] ? String(x) : ""); done = false; checked = false;
+  P = generate(level); entry = P.v.map((x, k) => P.shown[k] ? String(x) : ""); done = false; checked = false; hintUsed = false;
   sel = entry.findIndex((x, k) => !P.shown[k]);
-  store.set("math:cur", JSON.stringify({ level, P, entry })); draw(); say("");
+  store.set("math:cur", JSON.stringify({ level, P, entry, hintUsed })); draw(); say("");
 }
-function save() { store.set("math:cur", JSON.stringify({ level, P, entry, done })); }
+function save() { store.set("math:cur", JSON.stringify({ level, P, entry, done, hintUsed })); }
+let hintUsed = false;
+function syncHint() { const b = $("#hintBtn"); if (!b) return; b.disabled = hintUsed || done; b.textContent = hintUsed ? "Hint used" : "Hint"; b.setAttribute("aria-label", hintUsed ? "Hint already used for this puzzle" : "Show one answer (1 per puzzle)"); }
 
 /* ---------- drawing ---------- */
 function draw() {
+  syncHint();
   requestAnimationFrame(fit);
   $(".help").textContent = level === "expert" ? "Expert: tougher numbers, all different. Every answer is a whole number up to 99." : "Fill in the empty circles so every row (left to right) and every column (top to bottom) works out.";
   const g = $("#grid"); g.innerHTML = "";
@@ -267,16 +271,17 @@ function check(auto) {
 }
 function hint() {
   if (done) return;
+  if (hintUsed) { say(`<span class="oops">You've used your hint for this puzzle</span>`); return; }
   const k = [...Array(9).keys()].find(k => !P.shown[k] && +entry[k] !== P.v[k] || (!P.shown[k] && entry[k] === ""));
   if (k === undefined) return check(false);
-  entry[k] = String(P.v[k]); sel = k; save(); draw(); say(`<span>Here's one: ${P.v[k]}</span>`);
+  hintUsed = true; entry[k] = String(P.v[k]); sel = k; save(); draw(); say(`<span>Here's one: ${P.v[k]}. That's your hint for this puzzle</span>`);
   if (entry.every(x => x !== "")) check(true);
 }
 const pad = $("#pad");
 const mk = (cls, html, label, fn) => { const b = document.createElement("button"); b.className = cls; b.innerHTML = html; b.setAttribute("aria-label", label); b.onclick = fn; pad.appendChild(b); };
 const num = n => mk("", n, n, () => type(n));
 ["1", "2", "3", "4", "5", "6", "7", "8", "9"].forEach(num);
-mk("hint", "Hint", "Show one answer", hint);
+mk("hint", "Hint", "Show one answer (1 per puzzle)", hint); pad.lastElementChild.id = "hintBtn";
 num("0");
 mk("", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12zM18 9l-6 6M12 9l6 6"/></svg>', "Delete", () => type("del"));
 mk("check wide", "Check", "Check my answers", () => check(false));
@@ -299,7 +304,7 @@ addEventListener("keydown", e => {
 document.querySelectorAll(".levels button").forEach(b => b.onclick = () => { level = b.dataset.l; store.set("math:level", level); newPuzzle(); });
 
 // pick up where you left off
-try { const c = JSON.parse(store.get("math:cur") || "null"); if (c && c.level === level && c.P && !c.done) { P = c.P; entry = c.entry; sel = entry.findIndex((x, k) => !P.shown[k] && x === ""); if (sel < 0) sel = P.shown.findIndex(s => !s); draw(); } else newPuzzle(); } catch { newPuzzle(); }
+try { const c = JSON.parse(store.get("math:cur") || "null"); if (c && c.level === level && c.P && !c.done) { P = c.P; entry = c.entry; hintUsed = !!c.hintUsed; sel = entry.findIndex((x, k) => !P.shown[k] && x === ""); if (sel < 0) sel = P.shown.findIndex(s => !s); draw(); } else newPuzzle(); } catch { newPuzzle(); }
 })();
 </script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {}));</script>
