@@ -5,7 +5,7 @@ A 3D endless runner for phones. Put a face on the runner and a face on the chase
 ## How to play
 
 - **Swipe left or right** to switch lanes.
-- **Swipe up** to jump over barriers.
+- **Swipe up** to jump over barriers. Swipe up again in the air to **double jump** (always available, no power-up needed); it's high enough to land on top of a train, and it comes back each time you land.
 - **Swipe down** to slide under gates.
 - **Tap the screen** (or the boomerang button) to throw your boomerang; **double-tap** to ride a hoverboard down your lane. It destroys the first train, barrier or gate it hits, picks up coins on the way, and flies back to your hand. It can be thrown once every 3 seconds; the button shows the countdown.
 - **Moving trains:** most trains are parked, but now and then one rolls forward along the tracks (always slower than you, so they come at you more gently than parked ones) and have glowing red tail lights. About every 1.5 km there's a moving train section: a ramp up onto a line of moving cars in two lanes, staggered so you can hop car to car and switch lanes across the roofs while collecting coins. A hop between moving cars that comes up a little short lifts you onto the roof instead of crashing.
