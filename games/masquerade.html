@@ -844,7 +844,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   let dismissed = false; try { dismissed = localStorage.getItem('installDismissed') === '1'; } catch(e){}
-  if (ios && !standalone && !dismissed) show('#installPanel', true);
+  // install hint turned off
   $('#installDismiss').addEventListener('click', () => { show('#installPanel', false); try { localStorage.setItem('installDismissed', '1'); } catch(e){} });
 })();
 document.addEventListener('visibilitychange', () => { if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume(); });
