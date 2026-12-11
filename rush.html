@@ -108,6 +108,8 @@ h2{font-family:var(--display);font-weight:400;font-size:26px;margin:0;line-heigh
 .cont .ring b{position:absolute;right:-6px;bottom:-6px;width:40px;height:40px;border-radius:50%;background:var(--coral);display:grid;place-items:center;font-family:var(--display);font-weight:400;font-size:20px;color:#1b0f0c}
 .big.gold{background:var(--gold);box-shadow:0 5px 0 #b9821a;display:flex;align-items:center;justify-content:center;gap:10px}
 .big.gold svg{width:28px;height:28px}
+.back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;text-decoration:none;color:var(--ink);background:var(--panel2);border-radius:999px;padding:7px 13px 7px 9px;font-size:14px;font-weight:500}
+.back svg{width:16px;height:16px}
 .more{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:linear-gradient(135deg,#3b2a6e,#5a2a5e);border-radius:14px;padding:12px 14px}
 .more .mi{flex:none;width:36px;height:36px;border-radius:10px;background:var(--gold);color:#1b0f0c;display:grid;place-items:center}
 .more .mi svg{width:22px;height:22px}
@@ -172,6 +174,7 @@ h2{font-family:var(--display);font-weight:400;font-size:26px;margin:0;line-heigh
 
 <div class="screen" id="startScreen">
   <div class="card">
+    <a class="back" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Games</a>
     <h1>Chaim<br><span>Rush</span></h1>
     <p class="lead">Put a face on the runner and a face on the chaser, then dodge trains for as long as you can.</p>
     <div class="faces">
@@ -203,31 +206,6 @@ h2{font-family:var(--display);font-weight:400;font-size:26px;margin:0;line-heigh
     <div class="mwrap"><span class="mlbl">Music <small>(tap to hear it)</small></span><div class="mpick" role="group" aria-label="Choose the music"></div></div>
     <button class="big" id="playBtn">Run!</button>
     <p class="note">Photos stay on this phone. They're never uploaded.</p>
-    <details class="install" id="installBox">
-      <summary><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11h6"/></svg></span>Play it like an app: add it to your Home Screen</summary>
-      <div class="steps" id="stepsIos">
-        <p class="plat">iPhone or iPad (Safari)</p>
-        <ol>
-          <li>Tap the <b>Share</b> button <span class="key" aria-label="Share icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span> in Safari's toolbar, at the bottom of the screen (at the top on iPad).</li>
-          <li>Scroll down the menu and tap <b>Add to Home Screen</b> <span class="key" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>. If you don't see it, tap <b>Edit Actions</b> at the bottom of the list and add it.</li>
-          <li>Check the name says <b>Chaim Rush</b>, turn on <b>Open as Web App</b> if you see that switch, then tap <b>Add</b>.</li>
-          <li>Open <b>Chaim Rush</b> from your Home Screen. It plays full screen, with no Safari bars.</li>
-        </ol>
-        <p class="tip">Using Chrome on iPhone? Tap the Share button in the address bar at the top, then <b>Add to Home Screen</b>.</p>
-      </div>
-      <div class="steps" id="stepsAndroid">
-        <p class="plat">Android (Chrome)</p>
-        <ol>
-          <li>Tap the <b>⋮</b> menu at the top right.</li>
-          <li>Tap <b>Add to Home screen</b> or <b>Install app</b>, then <b>Install</b>.</li>
-        </ol>
-      </div>
-    </details>
-    <a class="more" href="./">
-      <span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>
-      <span class="mt"><b>All games</b><small>Back to the home screen</small></span>
-      <span class="ma" aria-hidden="true">›</span>
-    </a>
   </div>
 </div>
 
@@ -316,16 +294,6 @@ function setFace(kind, url, save) {
 setFace("runner", store.get("runnerFace") || defaultFace("runner"));
 setFace("chaser", store.get("chaserFace") || defaultFace("chaser"));
 $("#runnerName").value = store.get("runnerName") || "";
-// install help: hide it when already running from the Home Screen; show the steps for this phone first
-(() => {
-  const standalone = window.navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches || window.matchMedia?.("(display-mode: fullscreen)").matches;
-  if (standalone) { $("#installBox").hidden = true; return; }
-  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
-  if (ios) $("#stepsAndroid").hidden = true;
-  if (android) $("#stepsIos").hidden = true;
-  if ((ios || android) && store.get("installSeen") !== "1") $("#installBox").open = true;
-  $("#installBox").addEventListener("toggle", () => store.set("installSeen", "1"));
-})();
 $("#chaserName").value = store.get("chaserName") || "";
 ["runner", "chaser"].forEach(k => $("#" + k + "Name").addEventListener("input", e => store.set(k + "Name", e.target.value.trim())));
 
