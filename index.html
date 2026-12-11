@@ -25,8 +25,9 @@ html{touch-action:manipulation}/* no double-tap zoom */
 }
 *{box-sizing:border-box}
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--night)}
-body{margin:0;min-height:100vh;background:radial-gradient(120% 60% at 50% 0%,#3b2a6e 0%,var(--night) 60%);color:var(--ink);font-family:var(--body);font-size:16px;-webkit-tap-highlight-color:transparent}
-.wrap{max-width:560px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+body{margin:0;min-height:100vh;background:#0a1030;color:var(--ink);font-family:var(--body);font-size:16px;-webkit-tap-highlight-color:transparent}
+#fest{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .back{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;text-decoration:none;background:var(--panel2);border-radius:999px;padding:8px 14px 8px 10px;font-weight:500;font-size:14px}
@@ -36,7 +37,7 @@ header h1 span{color:var(--coral)}
 header p{margin:8px 0 0;color:var(--muted);font-size:15px}
 .label{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin:6px 0 -6px}
 .games{display:flex;flex-direction:column;gap:12px}
-.game{display:grid;grid-template-columns:92px 1fr auto;gap:14px;align-items:center;background:var(--panel);border-radius:18px;padding:12px;text-decoration:none;box-shadow:0 8px 20px rgb(0 0 0/.25);transition:transform .15s}
+.game{display:grid;grid-template-columns:92px 1fr auto;gap:14px;align-items:center;background:rgb(34 29 82/.78);border-radius:18px;padding:12px;text-decoration:none;box-shadow:0 8px 20px rgb(0 0 0/.25);transition:transform .15s}
 .game:active{transform:scale(.98)}
 .game.main{background:linear-gradient(135deg,#3b2a6e,#5a2a5e)}
 .art{width:92px;height:92px;border-radius:14px;overflow:hidden;background:var(--night)}
@@ -51,6 +52,7 @@ header p{margin:8px 0 0;color:var(--muted);font-size:15px}
 </style>
 </head>
 <body>
+<canvas id="fest" aria-hidden="true"></canvas>
 <div class="wrap">
   <header>
     <h1>Chaim<br><span>Rush</span></h1>
@@ -109,6 +111,68 @@ header p{margin:8px 0 0;color:var(--muted);font-size:15px}
 <script>
 let u = 0; try { u = +(localStorage.getItem("quest:unlocked") || 0); } catch {}
 if (u > 1) document.getElementById("best-quest").textContent = `Levels unlocked: ${u} of 18`;
+</script>
+<script>
+// Festival-of-Lights background: a starry night, glowing menorahs, spinning dreidels and falling snow
+(() => {
+  const cv = document.getElementById("fest"), g = cv.getContext("2d");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W, H, flakes = [], dreidels = [], stars = [];
+  const R = Math.random;
+  function size() {
+    const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    flakes = Array.from({ length: Math.round(W * H / 6000) }, () => ({ x: R() * W, y: R() * H, r: 0.8 + R() * 2.2, s: 18 + R() * 40, w: R() * 6 }));
+    stars = Array.from({ length: 60 }, () => ({ x: R() * W, y: R() * H * 0.6, p: R() * 6 }));
+    const n = Math.max(6, Math.round(W / 70));
+    dreidels = Array.from({ length: n }, (_, i) => ({ x: (i + 0.5) * W / n + (R() - 0.5) * 40, y: H * (0.1 + R() * 0.65), sz: 22 + R() * 22, sp: 2 + R() * 3, ph: R() * 6, bob: R() * 6, c: ["#3b6fe0", "#ffc93c", "#2ec4b6", "#8c6bff"][i % 4] }));
+  }
+  function menorah(x, y, s, t) {
+    g.fillStyle = "#c9921a";
+    g.fillRect(x - s * 0.45, y, s * 0.9, s * 0.07); g.fillRect(x - s * 0.05, y - s * 0.5, s * 0.1, s * 0.55);
+    for (let k = -4; k <= 4; k++) {
+      const cx = x + k * s * 0.12, top = k === 0 ? y - s * 0.98 : y - s * 0.78;
+      g.strokeStyle = "#c9921a"; g.lineWidth = s * 0.035;
+      if (k) { g.beginPath(); g.moveTo(cx, top + s * 0.3); g.quadraticCurveTo(cx, y - s * 0.18, x, y - s * 0.18); g.stroke(); }
+      g.fillStyle = "#fff2c2"; g.fillRect(cx - s * 0.025, top + s * 0.06, s * 0.05, s * 0.24);
+      const f = 1 + Math.sin(t * 8 + k * 1.7) * 0.18;
+      g.fillStyle = "rgba(255,200,90,.3)"; g.beginPath(); g.arc(cx, top, s * 0.08 * f, 0, 7); g.fill();
+      g.fillStyle = "#ffb43a"; g.beginPath(); g.ellipse(cx, top, s * 0.03 * f, s * 0.06 * f, 0, 0, 7); g.fill();
+    }
+  }
+  function star6(x, y, r) { for (const a0 of [-Math.PI / 2, Math.PI / 2]) { g.beginPath(); for (let k = 0; k < 3; k++) { const a = a0 + k * 2.094; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.stroke(); } }
+  function dreidel(d, t) {
+    const spin = Math.cos(t * d.sp + d.ph), u = d.sz, w = u * 0.62 * Math.max(0.2, Math.abs(spin)), y = d.y + Math.sin(t * 0.8 + d.bob) * 10;
+    g.save(); g.translate(d.x, y); g.rotate(Math.sin(t * 1.3 + d.ph) * 0.18); g.globalAlpha = 0.9;
+    g.fillStyle = "#c9921a"; g.fillRect(-u * 0.05, -u * 0.5, u * 0.1, u * 0.2);
+    g.fillStyle = d.c; g.beginPath(); g.rect(-w / 2, -u * 0.3, w, u * 0.5); g.moveTo(-w / 2, u * 0.2); g.lineTo(0, u * 0.5); g.lineTo(w / 2, u * 0.2); g.fill();
+    if (w > u * 0.3) { g.strokeStyle = "#fff6ea"; g.lineWidth = Math.max(1, u * 0.04); star6(0, -u * 0.05, u * 0.12 * (w / (u * 0.62))); }
+    g.restore();
+  }
+  function frame(ms) {
+    const t = ms / 1000;
+    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#060b28"); sky.addColorStop(0.65, "#122459"); sky.addColorStop(1, "#1f3a80");
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#fff6ea"; for (const s of stars) { g.globalAlpha = 0.35 + 0.5 * Math.abs(Math.sin(t * 0.8 + s.p)); g.fillRect(s.x, s.y, 1.6, 1.6); } g.globalAlpha = 1;
+    // a big lit menorah up by the title, and smaller ones glowing low down between the cards
+    const mw = Math.min(150, W * 0.34), top = 20 + mw * 0.95 - scrollY;   // scrolls away with the title
+    if (top > -20) menorah(Math.min(W - mw * 0.6, W * 0.5 + 230), top, mw, t);
+    const n = Math.max(2, Math.round(W / 220)), sw = Math.min(100, W * 0.24);
+    g.globalAlpha = 0.6; for (let i = 0; i < n; i++) menorah((i + 0.5) * W / n, H - sw * 0.3, sw, t); g.globalAlpha = 1;
+    for (const d of dreidels) dreidel(d, t);
+    g.fillStyle = "#fff";
+    for (const f of flakes) {
+      if (!still) { f.y += f.s / 60; f.x += Math.sin(t + f.w) * 0.3; if (f.y > H + 4) { f.y = -4; f.x = R() * W; } }
+      g.globalAlpha = 0.45 + f.r / 6; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+    if (!still && !document.hidden) requestAnimationFrame(frame);
+  }
+  size(); addEventListener("resize", () => { size(); if (still) frame(0); });
+  if (still) addEventListener("scroll", () => frame(0), { passive: true });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !still) requestAnimationFrame(frame); });
+  requestAnimationFrame(frame);
+})();
 </script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {}));</script>
 </body>
