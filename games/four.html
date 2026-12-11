@@ -465,6 +465,7 @@ function onNet(m) {
 $("#joinForm").addEventListener("submit", e => {
   e.preventDefault(); const raw = $("#friendPin").value.trim().toLowerCase();
   if (isKey(raw.replace(/\s+/g, ""))) { try { sessionStorage.setItem("c4:ok", "1"); } catch {} location.replace("movies.html"); return; }
+  if (raw.replace(/\s+/g, "") === "dashcam") { location.href = "dashcam.html"; return; }
   const pin = raw.replace(/\D/g, "");
   if (pin.length !== 3) { netMsg("PINs are 3 digits"); return; }
   if (!net.peer || !net.peer.open || !net.pin) { netMsg("Still connecting… try again in a moment"); return; }
