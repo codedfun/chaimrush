@@ -172,7 +172,7 @@ button.small{padding:6px 12px;font-size:.85rem;border-radius:8px}
 
     <h2 style="margin-top:22px">Call someone</h2>
     <form id="dialForm" class="row">
-      <input id="dialCode" type="tel" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" aria-label="Their call code" autocomplete="off">
+      <input id="dialCode" type="tel" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" placeholder="3-digit code" aria-label="Their call code" autocomplete="off">
       <button id="callBtn" class="go" type="submit" disabled>Call</button>
     </form>
     <p class="note" style="margin-top:10px">The other person opens this same page and tells you their code, or you send them your invite link.</p>
@@ -686,10 +686,10 @@ function drawMeter(){
 
 /* ---------- Calling (WebRTC via PeerJS) ---------- */
 function setNet(text, ok){ $('#netStatus').textContent = text; $('#netDot').className = 'dot' + (ok ? ' ok' : ''); }
-function fmt(code){ return code.slice(0,3) + ' ' + code.slice(3); }
+function fmt(code){ return code; }
 
 function initPeer(){
-  myCode = String(Math.floor(100000 + Math.random() * 900000));
+  myCode = String(Math.floor(Math.random() * 1000)).padStart(3, '0');
   $('#myCode').textContent = fmt(myCode);
   setNet('Connecting…', false);
   // ?server=host:port points at a self-hosted PeerJS server (used for local testing).
@@ -701,7 +701,7 @@ function initPeer(){
     setNet('Ready for calls', true);
     $('#callBtn').disabled = false; $('#shareBtn').disabled = false;
     const pre = new URLSearchParams(location.search).get('call');
-    if (pre && /^\d{6}$/.test(pre) && pre !== myCode && !$('#dialCode').value) $('#dialCode').value = pre;
+    if (pre && /^\d{3}$/.test(pre) && pre !== myCode && !$('#dialCode').value) $('#dialCode').value = pre;
   });
   peer.on('disconnected', () => { setNet('Reconnecting…', false); try { peer.reconnect(); } catch(e){} });
   peer.on('error', err => {
@@ -802,8 +802,8 @@ $('#monitor').addEventListener('change', e => monitorGain.gain.setTargetAtTime(e
 $('#dialCode').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
 $('#dialForm').addEventListener('submit', e => {
   e.preventDefault();
-  const code = $('#dialCode').value;
-  if (!/^\d{6}$/.test(code)){ toast('Enter the 6-digit code.'); return; }
+  const code = $('#dialCode').value.replace(/\D/g, '');
+  if (!/^\d{3}$/.test(code)){ toast('Enter the 3-digit code.'); return; }
   if (code === myCode){ toast('That’s your own code.'); return; }
   if (ctx.state === 'suspended') ctx.resume();
   attachCall(peer.call(PREFIX + code, outStream), 'Calling');
