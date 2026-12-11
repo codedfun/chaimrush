@@ -135,7 +135,7 @@ h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0}
   <div class="box">
     <span class="lbl">Play with friends on their phones</span>
     <button class="btn teal" id="createBtn">Create a room</button>
-    <div class="row"><input class="field" id="joinCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Room code" aria-label="Room code" autocomplete="off"><button class="btn" id="joinBtn">Join</button></div>
+    <div class="row"><input class="field" id="joinCode" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="Room code" aria-label="Room code" autocomplete="off"><button class="btn" id="joinBtn">Join</button></div>
     <p class="err" id="menuErr" aria-live="polite"></p>
   </div>
 </div>
@@ -145,7 +145,7 @@ h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0}
   <button class="back" id="leaveLobby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Leave room</button>
   <div class="box" style="align-items:center;text-align:center">
     <span class="lbl">Room code</span>
-    <div class="code" id="roomCode">····</div>
+    <div class="code" id="roomCode">···</div>
     <p class="sub" id="lobbyNote">Friends tap <b>Join</b> and enter this code.</p>
   </div>
   <div class="box">
@@ -363,7 +363,7 @@ $("#createBtn").onclick = () => {
   show("#lobby"); renderLobby(); openRoom();
 };
 function openRoom() {
-  net.code = String(Math.floor(Math.random() * 10000)).padStart(4, "0"); $("#roomCode").textContent = "····"; $("#lobbyNote").textContent = "Getting a room…";
+  net.code = String(Math.floor(Math.random() * 1000)).padStart(3, "0"); $("#roomCode").textContent = "···"; $("#lobbyNote").textContent = "Getting a room…";
   const peer = new Peer(PREFIX + net.code, peerOpts()); net.peer = peer;
   peer.on("open", () => { $("#roomCode").textContent = net.code; $("#lobbyNote").innerHTML = "Friends tap <b>Join</b> and enter this code."; });
   peer.on("error", err => {
@@ -419,7 +419,7 @@ function renderLobby(players = lobbyPlayers, you = 0) {
 /* ----- joining a room ----- */
 $("#joinBtn").onclick = () => {
   audio(); const code = $("#joinCode").value.replace(/\D/g, ""); $("#menuErr").textContent = "";
-  if (code.length !== 4) { $("#menuErr").textContent = "Room codes are 4 digits"; return; }
+  if (code.length !== 3) { $("#menuErr").textContent = "Room codes are 3 digits"; return; }
   if (typeof Peer === "undefined") { $("#menuErr").textContent = "Online play couldn't load. Check your connection and reload."; return; }
   role = "guest"; $("#menuErr").textContent = "Joining…";
   const peer = new Peer(peerOpts()); net.peer = peer;
