@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 html{touch-action:manipulation}/* no double-tap zoom */
-/* Layout: a game title screen: header, a blue board with discs dropping in, a big Start button, and a passcode sheet. */
+/* Layout: a game title screen: header, a blue board with discs dropping in, a big Start button. */
 :root{
   color-scheme:dark;
   --night:#16133a; --panel:#221d52; --panel2:#2d2768; --ink:#fff6ea; --muted:#b8b1e8;
@@ -124,7 +124,7 @@ h1 span{color:var(--gold)}
       <div><button class="no" id="inviteNo">No thanks</button><button class="yes" id="inviteYes">Play</button></div>
     </div>
     <span class="lbl" id="joinLbl">Play a friend: enter their PIN</span>
-    <form class="join" id="joinForm"><input id="friendPin" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" aria-label="Friend's PIN" placeholder="000"><button type="submit">Play</button></form>
+    <form class="join" id="joinForm"><input id="friendPin" type="text" maxlength="24" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Friend's PIN" placeholder="000"><button type="submit">Play</button></form>
     <button class="leave" id="leaveBtn" hidden>Leave this game</button>
   </section>
   <button class="start" id="startBtn">Start playing</button>
@@ -143,15 +143,6 @@ h1 span{color:var(--gold)}
   </div>
 </div>
 
-<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-  <form class="card" id="form">
-    <h2 id="sheetTitle">Prove you're a Chaim</h2>
-    <p>Only real Chaims can play. Enter the Chaim code to start.</p>
-    <input class="code" id="code" type="password" maxlength="24" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Chaim code">
-    <div class="err" id="err" aria-live="polite"></div>
-    <div class="row"><button type="button" class="cancel" id="cancel">Cancel</button><button type="submit" class="go">Start playing</button></div>
-  </form>
-</div>
 
 <script src="../vendor/peerjs.min.js"></script>
 <script>
@@ -170,22 +161,9 @@ function dropOne() {
 const demo = matchMedia("(prefers-reduced-motion: reduce)").matches ? (() => { for (let i = 0; i < 10; i++) dropOne(); return 0; })() : setInterval(dropOne, 650);
 
 const KEY = [105, 114, 111, 110, 109, 97, 110, 115, 117, 99, 107, 115]; // the Chaim code
-const open = () => { $("#sheet").hidden = false; $("#err").textContent = ""; $("#code").value = ""; setTimeout(() => $("#code").focus(), 50); };
-const close = () => { $("#sheet").hidden = true; };
-$("#startBtn").onclick = open;
-$("#cancel").onclick = close;
-$("#sheet").addEventListener("click", e => { if (e.target === $("#sheet")) close(); });
-addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-$("#form").addEventListener("submit", e => {
-  e.preventDefault();
-  const v = $("#code").value.trim().toLowerCase();
-  if (v.length === KEY.length && [...v].every((ch, i) => ch.charCodeAt(0) === KEY[i])) {
-    try { sessionStorage.setItem("c4:ok", "1"); } catch {}
-    location.replace("movies.html");
-  } else {
-    close(); startGame(); // not the code: just play a normal game
-  }
-});
+$("#startBtn").onclick = () => startGame();
+// the secret: typing the Chaim code in the PIN box (instead of a friend's PIN) opens the hidden page
+const isKey = v => v.length === KEY.length && [...v].every((ch, i) => ch.charCodeAt(0) === KEY[i]);
 
 /* ===== the real game: you are red, the computer (or a friend) is yellow ===== */
 const COLS = 7, ROWS = 6;
@@ -485,7 +463,9 @@ function onNet(m) {
   }
 }
 $("#joinForm").addEventListener("submit", e => {
-  e.preventDefault(); const pin = $("#friendPin").value.replace(/\D/g, "");
+  e.preventDefault(); const raw = $("#friendPin").value.trim().toLowerCase();
+  if (isKey(raw.replace(/\s+/g, ""))) { try { sessionStorage.setItem("c4:ok", "1"); } catch {} location.replace("movies.html"); return; }
+  const pin = raw.replace(/\D/g, "");
   if (pin.length !== 3) { netMsg("PINs are 3 digits"); return; }
   if (!net.peer || !net.peer.open || !net.pin) { netMsg("Still connecting… try again in a moment"); return; }
   if (pin === net.pin) { netMsg("That's your own PIN. Enter your friend's"); return; }
