@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chaim Hangman</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chaim Rush">
+<meta name="theme-color" content="#16133a">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+html{touch-action:manipulation}/* no double-tap zoom */
+/* Layout: header (back, title, streak), category chips, the drawing, the word slots, then the keyboard at the bottom. */
+:root{
+  color-scheme:dark;
+  --night:#16133a; --panel:#221d52; --panel2:#2d2768; --ink:#fff6ea; --muted:#b8b1e8;
+  --coral:#ff6a55; --gold:#ffc93c; --teal:#2ec4b6; --miss:#3a3466;
+  --display:"Bungee",Impact,"Arial Black",sans-serif;
+  --body:"Rubik",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--night)}
+body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(120% 60% at 50% 0%,#3b2a6e 0%,var(--night) 60%);color:var(--ink);font-family:var(--body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.app{max-width:520px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:8px;
+  padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;gap:8px}
+.back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;background:var(--panel2);border:0;border-radius:999px;padding:8px 13px 8px 9px;font-weight:500;font-size:14px;color:var(--ink)}
+.back svg{width:18px;height:18px}
+h1{font-family:var(--display);font-weight:400;font-size:21px;margin:0 auto;letter-spacing:.02em}
+h1 span{color:var(--coral)}
+.streak{background:var(--panel2);border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.streak b{color:var(--gold)}
+.cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0;flex:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:0;border-radius:999px;background:var(--panel2);padding:7px 13px;font-weight:700;font-size:13.5px;color:var(--muted)}
+.cats button[aria-pressed="true"]{background:var(--gold);color:#1b0f0c}
+.cats .friend{background:#3b2a6e;color:var(--ink)}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.draw{flex:1;min-height:90px;max-height:240px;width:100%;display:flex;justify-content:center}
+.draw svg{height:100%;width:auto;overflow:visible}
+.draw .part{opacity:0;transition:opacity .25s}
+.draw .part.on{opacity:1}
+.draw.lost .face{opacity:1}
+.draw.won .fig{animation:hop .6s ease 2}
+@keyframes hop{40%{transform:translateY(-10px)}}
+.hint{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal)}
+.lives{display:flex;gap:5px}
+.lives i{width:12px;height:12px;border-radius:50%;background:var(--coral)}
+.lives i.gone{background:var(--miss)}
+.word{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 16px;max-width:100%}
+.w{display:flex;gap:5px}
+.slot{width:clamp(22px,7.4vw,34px);height:clamp(32px,10vw,44px);border-bottom:3px solid var(--muted);display:grid;place-items:end center;padding-bottom:3px;font-family:var(--display);font-size:clamp(18px,6vw,26px)}
+.slot.shown{border-color:var(--teal);animation:pop .2s}
+.slot.missed{color:var(--coral);border-color:var(--coral)}
+@keyframes pop{50%{transform:translateY(-5px)}}
+.msg{min-height:46px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center;font-weight:700}
+.msg .win{color:var(--teal)}.msg .lose{color:var(--coral)}
+.next{border:0;border-radius:999px;background:var(--coral);color:#1b0f0c;font-weight:700;padding:10px 20px;font-size:15px}
+.kb{display:flex;flex-direction:column;gap:6px;flex:none}
+.kr{display:flex;gap:5px;justify-content:center}
+.k{flex:1;max-width:44px;height:clamp(44px,12vw,54px);border:0;border-radius:9px;background:#4a4390;font-weight:700;font-size:17px;text-transform:uppercase}
+.k.hit{background:var(--teal);color:#06231f}
+.k.miss{background:var(--miss);color:#7f78b8}
+.k:disabled{cursor:default}
+.sheet{position:fixed;inset:0;background:rgb(14 11 38/.75);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.card{background:var(--panel);border-radius:20px;padding:20px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0}
+.card p{margin:0;color:var(--muted);line-height:1.4}
+.card label{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--teal)}
+.card input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--panel2);background:#120f30;color:var(--ink);-webkit-user-select:text;user-select:text}
+.card .err{color:var(--coral);font-size:14px;min-height:18px}
+.card .row{display:flex;gap:10px}
+.card .row button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:700}
+.card .cancel{background:var(--panel2)}.card .go{background:var(--gold);color:#1b0f0c}
+@media (max-height:640px){.draw{max-height:150px}.k{height:42px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a class="back" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Games</a>
+    <h1>Chaim <span>Hangman</span></h1>
+    <span class="streak" title="Words in a row">🔥 <b id="streak">0</b></span>
+  </div>
+  <div class="cats" id="cats" role="group" aria-label="Category"></div>
+  <div class="stage">
+    <div class="draw" id="draw">
+      <svg viewBox="0 0 120 140" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- the gallows -->
+        <path d="M10 134H70M24 134V8H76V22" stroke="#7a73b8" stroke-width="5"/>
+        <path d="M24 30L44 8" stroke="#7a73b8" stroke-width="4"/>
+        <g class="fig" stroke="#fff6ea" stroke-width="4.5">
+          <circle class="part" cx="76" cy="36" r="13" fill="#f2c28f" stroke="#fff6ea"/>
+          <g class="part face" stroke="#16133a" stroke-width="2.4"><path d="M70 32l4 4M74 32l-4 4M78 32l4 4M82 32l-4 4"/><path d="M71 44q5-3 10 0"/></g>
+          <path class="part" d="M76 49V88"/>
+          <path class="part" d="M76 58L60 74"/>
+          <path class="part" d="M76 58L92 74"/>
+          <path class="part" d="M76 88L63 112"/>
+          <path class="part" d="M76 88L89 112"/>
+        </g>
+      </svg>
+    </div>
+    <div class="hint" id="hint"></div>
+    <div class="lives" id="lives" aria-label="Wrong guesses left"></div>
+    <div class="word" id="word" aria-live="polite"></div>
+  </div>
+  <div class="msg" aria-live="polite"><span id="msg"></span><button class="next" id="nextBtn" hidden>Next word</button></div>
+  <div class="kb" id="kb" aria-label="Keyboard"></div>
+</div>
+
+<div class="sheet" id="friendSheet" hidden role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <form class="card" id="friendForm" autocomplete="off">
+    <h2 id="fTitle">Friend picks</h2>
+    <p>Type a secret word or phrase, then pass the phone. Letters and spaces only.</p>
+    <label for="fWord">Secret word</label>
+    <input id="fWord" type="password" maxlength="30" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="fHint">Hint (optional)</label>
+    <input id="fHint" type="text" maxlength="24" placeholder="like: animal">
+    <div class="err" id="fErr"></div>
+    <div class="row"><button type="button" class="cancel" id="fCancel">Cancel</button><button type="submit" class="go">Start</button></div>
+  </form>
+</div>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const WORDS = {
+  Animals: "elephant giraffe penguin kangaroo dolphin octopus cheetah gorilla squirrel hedgehog flamingo crocodile butterfly hamster rhinoceros jellyfish koala zebra panda raccoon chameleon porcupine walrus peacock tortoise",
+  Food: "pizza pancake spaghetti burrito pretzel popcorn cupcake waffle sandwich avocado blueberry pineapple meatball lasagna noodles cheeseburger watermelon broccoli bagel donut milkshake lollipop marshmallow brownie nachos",
+  Sports: "basketball football baseball soccer hockey tennis volleyball skateboard swimming wrestling bowling dodgeball surfing gymnastics lacrosse snowboard marathon trampoline badminton archery karate referee touchdown goalie homerun",
+  Places: "australia canada brazil japan egypt mexico israel france iceland jamaica norway antarctica jerusalem hawaii alaska london paris tokyo volcano desert jungle island canyon waterfall glacier",
+  Holidays: "hanukkah menorah dreidel latkes sufganiyot gelt shabbat challah passover matzah purim sukkot havdalah candles birthday fireworks pumpkin snowman presents costume parade confetti thanksgiving",
+  Space: "astronaut rocket galaxy planet asteroid comet telescope satellite jupiter saturn neptune meteor gravity spaceship eclipse universe nebula orbit crater moonwalk constellation alien starship blackhole sunrise",
+  Stuff: "backpack keyboard umbrella flashlight headphones scissors toothbrush skateboard microwave trampoline calculator binoculars sunglasses notebook pillow blanket ladder magnet balloon whistle compass helicopter submarine bicycle robot",
+};
+const CATS = ["Mixed", ...Object.keys(WORDS)];
+const MAXW = 7; // head, face (shown only at the end), body, two arms, two legs: 6 wrong guesses
+const parts = [...document.querySelectorAll(".draw .part")].filter(p => !p.classList.contains("face"));
+let cat = store.get("hang:cat") || "Mixed"; if (!CATS.includes(cat)) cat = "Mixed";
+let secret = "", hint = "", guessed = new Set(), wrong = 0, over = false, friendGame = false;
+let streak = +(store.get("hang:streak") || 0), recent = [];
+
+function pick() {
+  const c = cat === "Mixed" ? Object.keys(WORDS)[Math.floor(Math.random() * Object.keys(WORDS).length)] : cat;
+  const list = WORDS[c].split(" ").filter(w => !recent.includes(w));
+  const w = list[Math.floor(Math.random() * list.length)];
+  recent.push(w); if (recent.length > 30) recent.shift();
+  return [w, c];
+}
+function renderCats() {
+  const box = $("#cats"); box.innerHTML = "";
+  CATS.forEach(c => { const b = document.createElement("button"); b.textContent = c; b.setAttribute("aria-pressed", String(c === cat && !friendGame));
+    b.onclick = () => { cat = c; store.set("hang:cat", c); friendGame = false; newGame(); }; box.appendChild(b); });
+  const f = document.createElement("button"); f.className = "friend"; f.textContent = "👥 Friend picks"; f.onclick = openFriend; box.appendChild(f);
+}
+function renderKb() {
+  const kb = $("#kb"); kb.innerHTML = "";
+  ["qwertyuiop", "asdfghjkl", "zxcvbnm"].forEach(r => { const row = document.createElement("div"); row.className = "kr";
+    for (const ch of r) { const k = document.createElement("button"); k.className = "k"; k.textContent = ch; k.dataset.k = ch; k.onclick = () => guess(ch); row.appendChild(k); }
+    kb.appendChild(row); });
+}
+function render() {
+  const box = $("#word"); box.innerHTML = "";
+  secret.split(" ").forEach(part => { const w = document.createElement("div"); w.className = "w";
+    for (const ch of part) { const s = document.createElement("span"); s.className = "slot";
+      if (guessed.has(ch)) { s.textContent = ch.toUpperCase(); s.classList.add("shown"); }
+      else if (over) { s.textContent = ch.toUpperCase(); s.classList.add("missed"); }
+      w.appendChild(s); }
+    box.appendChild(w); });
+  parts.forEach((p, i) => p.classList.toggle("on", i < wrong));
+  $("#lives").innerHTML = ""; for (let i = 0; i < MAXW - 1; i++) { const d = document.createElement("i"); if (i < wrong) d.className = "gone"; $("#lives").appendChild(d); }
+  $("#hint").textContent = hint;
+  document.querySelectorAll(".k").forEach(k => { const ch = k.dataset.k; k.className = "k" + (guessed.has(ch) ? (secret.includes(ch) ? " hit" : " miss") : ""); k.disabled = guessed.has(ch) || over; });
+  $("#streak").textContent = streak;
+}
+function newGame(word, h) {
+  if (word) { secret = word; hint = h ? "Hint: " + h : "A friend's word"; friendGame = true; }
+  else { const [w, c] = pick(); secret = w; hint = c; friendGame = false; }
+  guessed = new Set(); wrong = 0; over = false;
+  $("#draw").classList.remove("won", "lost"); $("#msg").textContent = ""; $("#nextBtn").hidden = true;
+  renderCats(); render();
+}
+function guess(ch) {
+  if (over || guessed.has(ch)) return;
+  guessed.add(ch);
+  if (!secret.includes(ch)) wrong++;
+  const won = [...secret.replace(/ /g, "")].every(c => guessed.has(c)), lost = wrong >= MAXW - 1;
+  if (won || lost) {
+    over = true;
+    if (!friendGame) { streak = won ? streak + 1 : 0; store.set("hang:streak", streak); }
+    $("#draw").classList.add(won ? "won" : "lost");
+    $("#msg").innerHTML = won ? `<span class="win">You got it! 🎉</span>` : `<span class="lose">Out of guesses. The word was ${secret.toUpperCase()}</span>`;
+    $("#nextBtn").textContent = friendGame ? "Play again" : "Next word"; $("#nextBtn").hidden = false;
+    try { navigator.vibrate?.(won ? 30 : [60, 40, 60]); } catch {}
+  }
+  render();
+}
+$("#nextBtn").onclick = () => friendGame ? openFriend() : newGame();
+addEventListener("keydown", e => {
+  if (!$("#friendSheet").hidden) return;
+  if (/^[a-z]$/i.test(e.key) && !e.metaKey && !e.ctrlKey) guess(e.key.toLowerCase());
+  else if (e.key === "Enter" && over) $("#nextBtn").click();
+});
+// a friend types the word on this phone, then hands it over
+function openFriend() { $("#friendSheet").hidden = false; $("#fWord").value = ""; $("#fHint").value = ""; $("#fErr").textContent = ""; setTimeout(() => $("#fWord").focus(), 50); }
+$("#fCancel").onclick = () => { $("#friendSheet").hidden = true; };
+$("#friendForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const w = $("#fWord").value.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!/^[a-z ]+$/.test(w)) { $("#fErr").textContent = "Use letters and spaces only."; return; }
+  if (w.replace(/ /g, "").length < 2) { $("#fErr").textContent = "Make it at least 2 letters."; return; }
+  $("#friendSheet").hidden = true; $("#fWord").blur(); newGame(w, $("#fHint").value.trim());
+});
+renderKb(); newGame();
+})();
+</script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {}));</script>
+</body>
+</html>
